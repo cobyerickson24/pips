@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261130130000">
+<meta name="pips-build" content="20261130140000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -643,7 +643,38 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       }
       if (ac.state === 'suspended') ac.resume();
     } catch (e) { return null; }
+    loadSfx();
     return ac;
+  }
+  // Real dice recordings (sounds/, MIT, from the 3D Dice project): plastic dice hitting each other, dice on
+  // the wooden rail, and dice landing on felt. Loaded on the first sound, played with volume set by how hard
+  // the die hit, a small random pitch change so repeats don't sound identical, and panned to where it hit.
+  const SFX = { die: 15, wood: 7, felt: 6 }, sfx = {};
+  let sfxLoading = false;
+  function loadSfx() {
+    if (sfxLoading || !ac) return;
+    sfxLoading = true;
+    const decode = buf => new Promise((res, rej) => { const r = ac.decodeAudioData(buf, res, rej); if (r && r.then) r.then(res, rej); });
+    Object.entries(SFX).forEach(([kind, count]) => {
+      sfx[kind] = [];
+      for (let k = 1; k <= count; k++) fetch('sounds/' + kind + k + '.mp3').then(r => r.arrayBuffer()).then(decode).then(b => sfx[kind].push(b)).catch(() => {});
+    });
+  }
+  // kind: 'die', 'wood' or 'felt'; level 0..1; pan -1..1. Returns false if the recordings aren't ready yet.
+  function hitSound(kind, level, pan = 0, delay = 0) {
+    if (!audio()) return true;
+    loadSfx();
+    const list = sfx[kind];
+    if (!list || !list.length) return false;
+    const t = ac.currentTime + delay;
+    const src = ac.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, level));
+    let node = src.connect(g);
+    if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = Math.max(-.7, Math.min(.7, pan)); node = node.connect(sp); }
+    node.connect(ac.destination);
+    src.start(t);
+    return true;
   }
   function tick(f, g, q = 4) {
     if (!audio()) return;
@@ -1011,7 +1042,10 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (now - lastHit[i] < 45) return;
     lastHit[i] = now;
     const dieDie = e.body && !e.body.isWall;
-    tick(dieDie ? 2600 + Math.random() * 1600 : 900 + Math.random() * 700, Math.min(0.55, v / 16), dieDie ? 6 : 2.5);
+    const kind = dieDie ? 'die' : e.body && e.body.material && e.body.material.name === 'floor' ? 'felt' : 'wood';
+    const level = Math.pow(Math.min(1, (v - 1.2) / 9), 0.8) * (kind === 'die' ? 0.9 : kind === 'felt' ? 0.7 : 0.75);
+    const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, tray.x1 - tray.x0) : 0;
+    if (!hitSound(kind, level, pan)) tick(dieDie ? 2600 + Math.random() * 1600 : 900 + Math.random() * 700, Math.min(0.55, v / 16), dieDie ? 6 : 2.5);
   }
 
   /* ---- body helpers ---- */
@@ -1198,7 +1232,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (!canHold() || (locked() && !fromBot)) return;
     const d = state.dice[i];
     d.held = !d.held;
-    tick(2400, 0.3, 5);
+    if (!hitSound('wood', .35)) tick(2400, 0.3, 5);
     if (has3D) {
       if (!d.held) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
       railLayout();
