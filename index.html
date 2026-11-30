@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261130120000">
+<meta name="pips-build" content="20261130130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -631,79 +631,26 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   }
 
   /* ================= sound ================= */
-  // Dice sounds are synthesized, not recorded: each hit is a tiny noise "strike" plus a few ringing tones
-  // (the resonances of a resin die, or of the wooden rail), shaped by how hard and where the die hit.
-  let ac = null, noise = null, master = null, voices = 0;
+  let ac = null, noise = null;
   function audio() {
     if (muted) return null;
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.25), ac.sampleRate);
+        noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.06), ac.sampleRate);
         const d = noise.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        // a gentle limiter, so a pile-up of hits gets fuller rather than distorted
-        master = ac.createDynamicsCompressor();
-        master.threshold.value = -14; master.knee.value = 10; master.ratio.value = 5; master.attack.value = 0.002; master.release.value = 0.12;
-        master.connect(ac.destination);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
       }
       if (ac.state === 'suspended') ac.resume();
     } catch (e) { return null; }
     return ac;
   }
-  // each die rings at its own pitch, like five real dice that are never quite identical
-  const DIE_TONE = [0, 1, 2, 3, 4].map(i => 3150 + i * 140 + Math.random() * 120);
-  const DIE_MODES = [[1, 1, .030], [1.47, .55, .022], [2.09, .38, .016], [2.71, .22, .011]];  // ratio, level, decay (s)
-  const WOOD_MODES = [[310, .9, .075], [585, .7, .06], [1020, .45, .045], [1730, .3, .03]];     // hollow wooden rail
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  function outAt(pan, t) {
-    let out = master;
-    if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.setValueAtTime(Math.max(-.8, Math.min(.8, pan)), t); sp.connect(master); out = sp; }
-    return out;
-  }
-  function ring(f, level, decay, t, out) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-    o.connect(g).connect(out); o.start(t); o.stop(t + decay + 0.02);
-  }
-  function strike(t, out, level, len, type, freq, q) {
-    const s = ac.createBufferSource(); s.buffer = noise;
-    const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 0.7;
-    const g = ac.createGain(); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.2); s.stop(t + len + 0.01);
-  }
-  // One impact. kind: 'die' (die on die), 'wall' (wooden rail) or 'floor' (felt); v = impact speed; die = which die.
-  function clack(kind, v, die = 0, pan = 0, delay = 0) {
-    if (!audio() || voices > 40) return;
-    const t = ac.currentTime + 0.005 + delay, n = Math.max(0, Math.min(1, (v - 0.4) / 9)), out = outAt(pan, t);
-    const loud = Math.pow(n, 1.2), tone = DIE_TONE[die % 5] * rnd(.985, 1.015);
-    voices += 5; setTimeout(() => { voices -= 5; }, 160 + delay * 1000);
-    if (kind === 'die') {         // bright, glassy click
-      strike(t, out, .5 * loud + .03, .006, 'highpass', 1800 + 3000 * n);
-      DIE_MODES.forEach(([r, l, d]) => ring(tone * r, (.16 * loud + .012) * l, d * rnd(.85, 1.15), t, out));
-    } else if (kind === 'wall') { // knock: woody body plus the die's own click
-      strike(t, out, .35 * loud + .02, .01, 'bandpass', 900 + 1500 * n, 1.2);
-      WOOD_MODES.forEach(([f, l, d]) => ring(f * rnd(.95, 1.05), (.2 * loud + .01) * l, d * rnd(.85, 1.15), t, out));
-      DIE_MODES.slice(0, 2).forEach(([r, l, d]) => ring(tone * r, (.06 * loud + .004) * l, d, t, out));
-    } else {                      // felt: soft thud, the click mostly swallowed
-      strike(t, out, .45 * loud + .02, .02 + .02 * n, 'lowpass', 500 + 1400 * n, .9);
-      ring(rnd(130, 170), .22 * loud + .01, .045, t, out);
-      DIE_MODES.slice(0, 2).forEach(([r, l, d]) => ring(tone * r, (.035 * loud + .002) * l, d * .7, t, out));
-    }
-  }
-  // dice shaken and let go: a quick little rattle of clicks
-  function rattle(count = 5) {
-    for (let k = 0; k < count; k++) clack('die', rnd(2.5, 5), k, rnd(-.3, .3), k * rnd(.018, .04));
-  }
-  // simple UI tick, kept for the few non-dice sounds
   function tick(f, g, q = 4) {
     if (!audio()) return;
-    const t = ac.currentTime, out = master;
     const s = ac.createBufferSource(); s.buffer = noise;
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
-    const gn = ac.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + .06);
-    s.connect(bp).connect(gn).connect(out); s.start(t); s.stop(t + .07);
+    const gn = ac.createGain(); gn.gain.value = g;
+    s.connect(bp).connect(gn).connect(ac.destination); s.start();
   }
   function chime(big) {
     if (!audio()) return;
@@ -714,7 +661,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       const t = now + i * (big ? 0.09 : 0.05);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0008, t + (big ? 1.2 : 0.5));
-      o.connect(g).connect(master); o.start(t); o.stop(t + 1.3);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.3);
     });
   }
 
@@ -1059,13 +1006,12 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (b.type !== CANNON.Body.DYNAMIC) return;
     let v = 0;
     try { v = Math.abs(e.contact.getImpactVelocityAlongNormal()); } catch (_) { return; }
-    const kind = e.body && !e.body.isWall ? 'die' : e.body && e.body.material && e.body.material.name === 'floor' ? 'floor' : 'wall';
-    if (v < (kind === 'floor' ? 0.55 : 1.0)) return; // light felt contacts still make the soft tumbling patter
+    if (v < 1.4) return;
     const now = performance.now();
-    if (now - lastHit[i] < (v < 1.4 ? 70 : 40)) return;
+    if (now - lastHit[i] < 45) return;
     lastHit[i] = now;
-    const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, (tray.x1 - tray.x0)) : 0;
-    clack(kind, v, i, pan);
+    const dieDie = e.body && !e.body.isWall;
+    tick(dieDie ? 2600 + Math.random() * 1600 : 900 + Math.random() * 700, Math.min(0.55, v / 16), dieDie ? 6 : 2.5);
   }
 
   /* ---- body helpers ---- */
@@ -1187,7 +1133,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       if (tray.kind === 'tall') b.position.set(tray.x0 + 1.2, GY, off);
       else b.position.set(off * 1.15, GY, tray.z1 - 1.2);
     });
-    rattle(4);
+    tick(3000, .35, 6);
     release();
   }
   // A real die can't rest propped on an edge or sit on another die. When one nearly stops like that,
@@ -1239,7 +1185,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   function flatThrow() { // fallback when WebGL is unavailable
     if (state.over || rolling || state.rollsLeft <= 0 || state.dice.every(d => d.held)) return;
     state.dice.forEach(d => { if (!d.held) d.v = rnd6(); });
-    state.rollsLeft--; rattle(5); [0, 1, 2].forEach(k => clack('floor', rnd(3, 6), k, rnd(-.3, .3), .12 + k * .07));
+    state.rollsLeft--; tick(1800, .3, 3);
     settled();
   }
   function doThrow(fromBot) {
@@ -1252,7 +1198,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (!canHold() || (locked() && !fromBot)) return;
     const d = state.dice[i];
     d.held = !d.held;
-    clack('wall', 2.6, i, 0);
+    tick(2400, 0.3, 5);
     if (has3D) {
       if (!d.held) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
       railLayout();
@@ -1592,7 +1538,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   $('sheet').addEventListener('mouseleave', () => setHint(null));
   $('sheet').addEventListener('focusin', e => { const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
   $('sheet').addEventListener('focusout', () => setHint(null));
-  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) clack('die', 4, 0); });
+  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) tick(2400, .3, 5); });
   $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
   $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
   $('statsBtn').addEventListener('click', openStats);
@@ -1887,7 +1833,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       });
       railLayout();
     }
-    if (rolling && !wasRolling) rattle(4);
+    if (rolling && !wasRolling) tick(3000, .35, 6);
     if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash('Yahtzee!'); confetti(); chime(true); }
     if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
     if (!wasOver && state.over) finish();
