@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261130140000">
+<meta name="pips-build" content="20261130150000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -631,15 +631,12 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   }
 
   /* ================= sound ================= */
-  let ac = null, noise = null;
+  let ac = null;
   function audio() {
     if (muted) return null;
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.06), ac.sampleRate);
-        const d = noise.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
       }
       if (ac.state === 'suspended') ac.resume();
     } catch (e) { return null; }
@@ -676,13 +673,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     src.start(t);
     return true;
   }
-  function tick(f, g, q = 4) {
-    if (!audio()) return;
-    const s = ac.createBufferSource(); s.buffer = noise;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
-    const gn = ac.createGain(); gn.gain.value = g;
-    s.connect(bp).connect(gn).connect(ac.destination); s.start();
-  }
+
   function chime(big) {
     if (!audio()) return;
     const now = ac.currentTime;
@@ -1045,7 +1036,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     const kind = dieDie ? 'die' : e.body && e.body.material && e.body.material.name === 'floor' ? 'felt' : 'wood';
     const level = Math.pow(Math.min(1, (v - 1.2) / 9), 0.8) * (kind === 'die' ? 0.9 : kind === 'felt' ? 0.7 : 0.75);
     const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, tray.x1 - tray.x0) : 0;
-    if (!hitSound(kind, level, pan)) tick(dieDie ? 2600 + Math.random() * 1600 : 900 + Math.random() * 700, Math.min(0.55, v / 16), dieDie ? 6 : 2.5);
+    hitSound(kind, level, pan); // silent for the moment until the recordings have loaded
   }
 
   /* ---- body helpers ---- */
@@ -1167,7 +1158,6 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       if (tray.kind === 'tall') b.position.set(tray.x0 + 1.2, GY, off);
       else b.position.set(off * 1.15, GY, tray.z1 - 1.2);
     });
-    tick(3000, .35, 6);
     release();
   }
   // A real die can't rest propped on an edge or sit on another die. When one nearly stops like that,
@@ -1219,7 +1209,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   function flatThrow() { // fallback when WebGL is unavailable
     if (state.over || rolling || state.rollsLeft <= 0 || state.dice.every(d => d.held)) return;
     state.dice.forEach(d => { if (!d.held) d.v = rnd6(); });
-    state.rollsLeft--; tick(1800, .3, 3);
+    state.rollsLeft--; [0, 1, 2].forEach(k => hitSound(k ? 'die' : 'felt', .5, (Math.random() - .5) * .6, k * .07));
     settled();
   }
   function doThrow(fromBot) {
@@ -1232,7 +1222,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (!canHold() || (locked() && !fromBot)) return;
     const d = state.dice[i];
     d.held = !d.held;
-    if (!hitSound('wood', .35)) tick(2400, 0.3, 5);
+    hitSound('wood', .35);
     if (has3D) {
       if (!d.held) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
       railLayout();
@@ -1572,7 +1562,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   $('sheet').addEventListener('mouseleave', () => setHint(null));
   $('sheet').addEventListener('focusin', e => { const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
   $('sheet').addEventListener('focusout', () => setHint(null));
-  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) tick(2400, .3, 5); });
+  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) hitSound('die', .5); });
   $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
   $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
   $('statsBtn').addEventListener('click', openStats);
@@ -1867,7 +1857,6 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       });
       railLayout();
     }
-    if (rolling && !wasRolling) tick(3000, .35, 6);
     if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash('Yahtzee!'); confetti(); chime(true); }
     if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
     if (!wasOver && state.over) finish();
