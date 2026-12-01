@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
+<meta name="theme-color" content="#0e141c">
+<meta name="pips-build" content="20261201120000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Pips">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* page shell (on claude.ai the host adds this; on GitHub Pages the page carries it itself) */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+html, body, button, .stage { touch-action: manipulation; } /* no double-tap zoom anywhere */
+</style>
+<title>Pips Parlor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600&display=swap">
+<style>
+/* Layout: a 3D lacquered dice tray (sticky) beside a brass-ruled scorecard; stacks on phones with the tray pinned on top. Single committed dark look. */
+:root {
+  --ink: #0e141c;
+  --lacquer: #172331;
+  --lacquer-hi: #22344a;
+  --brass: #dcab55;
+  --brass-deep: #a8792c;
+  --bone: #f2e9d8;
+  --pip: #1b1e26;
+  --pip-red: #b3362b;
+  --text: #ebe5d8;
+  --muted: #8794a5;
+  --line: #273749;
+  --zero: #d27a66;
+  --display: "Unbounded", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Manrope", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  background: radial-gradient(1200px 600px at 20% -10%, rgba(220,171,85,.08), transparent 60%), var(--ink);
+  color: var(--text); font-family: var(--body); font-size: 15px; -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+
+.app {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 48px;
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand h1 { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -.01em; margin: 0; line-height: 1; }
+.brand h1 span { color: var(--brass); }
+.brand p { margin: 3px 0 0; color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.mark { width: 34px; height: 34px; border-radius: 9px; background: var(--brass); display: grid; grid-template: repeat(3,1fr)/repeat(3,1fr); padding: 6px; transform: rotate(-8deg); box-shadow: 0 4px 14px rgba(220,171,85,.25); }
+.mark i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); place-self: center; }
+.tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stat { font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 0 6px; }
+.stat b { color: var(--text); font-weight: 700; }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); transition: border-color .2s, background .2s; }
+.ghost:hover { border-color: var(--brass-deep); background: rgba(220,171,85,.06); }
+.ghost[aria-pressed="false"] { color: var(--muted); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; margin-top: 22px; align-items: start; }
+.table { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 5; }
+@media (max-width: 880px) {
+  /* phones: pin the page to the screen so a drag can't bounce it, resize Safari's bars, or pull-to-refresh */
+  :root { padding-top: 0 !important; padding-bottom: 0 !important; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .app { height: 100%; display: flex; flex-direction: column; padding-block: 8px 10px; }
+  /* iPhone Home Screen apps get a layout area that already stops above the home bar
+     (about a status bar short of the screen), so the bottom margin would only add a gap */
+  html.short-view body { padding-bottom: 0; }
+  html.short-view .app { padding-bottom: 6px; }
+  .stage { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); /* scorecard a bit narrower: more room for the tray */ grid-template-rows: minmax(0, 1fr); gap: 10px; margin-top: 10px; align-items: stretch; }
+  .table { position: static; display: flex; flex-direction: column; min-height: 0; }
+  .card { min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 14px; padding: 0 2px 6px; -webkit-overflow-scrolling: touch; }
+  .top { gap: 8px; flex-wrap: nowrap; }
+  .brand { gap: 8px; }
+  .brand h1 { font-size: 19px; }
+  .brand p { display: none; }
+  .mark { width: 24px; height: 24px; padding: 4px; border-radius: 6px; }
+  .mark i { width: 3.5px; height: 3.5px; }
+  .tools { gap: 5px; flex-wrap: nowrap; }
+  .stat { display: none; }
+  .ghost { padding: 6px 9px; font-size: 11.5px; }
+  .turn { margin-bottom: 6px; gap: 2px 8px; }
+  .turn h2 { font-size: 12.5px; }
+  .round { font-size: 10.5px; }
+  .board { flex-direction: column; gap: 5px; margin-bottom: 8px; }
+  .chip { padding: 5px 9px; border-radius: 10px; }
+  .chip span { font-size: 11px; }
+  .chip small { font-size: 10px; min-height: 0; }
+  .chip b { font-size: 16px; }
+  .banner { font-size: 13px; white-space: normal; text-align: center; width: 90%; top: 36px; }
+}
+.turn { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.turn h2 { font-family: var(--display); font-weight: 700; font-size: 15px; margin: 0; }
+.turn h2 em { font-style: normal; color: var(--brass); }
+.round { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.round b { color: var(--text); }
+.round { display: none; } /* who you're playing and the round number aren't needed */
+.mode { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--brass); text-decoration: underline; text-decoration-color: rgba(220,171,85,.4); text-underline-offset: 3px; }
+
+/* Scoreboard */
+.board { display: flex; gap: 8px; margin-bottom: 10px; }
+.chip { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.02); transition: box-shadow .3s, background .3s; }
+.chip.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.07); }
+.chip div { min-width: 0; }
+.chip span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.cur span { color: var(--text); }
+.chip small { display: block; font-family: var(--mono); font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.chip b { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.chip.lead b { color: var(--brass); }
+
+/* Seats (phone layout): opponent above the play area, you below */
+.seat { display: none; }
+.seat .who { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.02); flex: 1; transition: box-shadow .3s, background .3s; }
+.seat .who.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.08); }
+.seat .av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 10px; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
+.seat .who.cur .av { background: var(--brass); color: #1d1505; box-shadow: none; }
+.seat .nm { flex: 1; min-width: 0; }
+.seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .nm small { display: block; font-family: var(--mono); font-size: 10px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
+
+/* 3D stage */
+.stage {
+  position: relative; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 24px; overflow: hidden;
+  background: radial-gradient(90% 80% at 50% 30%, var(--lacquer-hi), var(--ink));
+  box-shadow: inset 0 0 0 1px rgba(220,171,85,.25), 0 30px 60px -30px rgba(0,0,0,.8);
+  user-select: none; -webkit-user-select: none;
+}
+.stage canvas { display: block; width: 100%; height: 100%; }
+@media (max-width: 880px) { .stage { aspect-ratio: auto; flex: 1; min-height: 180px; border-radius: 12px; } }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); }
+.banner {
+  position: absolute; left: 50%; top: 44px; transform: translateX(-50%);
+  font-family: var(--display); font-weight: 800; font-size: clamp(15px, 3.2vw, 22px); color: var(--brass);
+  white-space: nowrap; pointer-events: none; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 0 24px rgba(220,171,85,.35);
+}
+.banner.show { animation: banner 2.2s ease both; }
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 25% { transform: translate(-50%,0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+
+/* Controls under the stage */
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 14px; flex-wrap: wrap; }
+.readout { display: flex; gap: 8px; }
+.rd {
+  width: 38px; height: 38px; border-radius: 9px; border: 0; padding: 5px; cursor: pointer;
+  background: var(--bone); display: grid; grid-template: repeat(3,1fr)/repeat(3,1fr);
+  box-shadow: inset 0 -3px 0 rgba(80,55,20,.25); transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+.rd i { width: 6px; height: 6px; border-radius: 50%; background: var(--pip); place-self: center; }
+.rd.one i { width: 9px; height: 9px; background: var(--pip-red); }
+.rd.held { transform: translateY(-4px); box-shadow: inset 0 -3px 0 rgba(80,55,20,.25), 0 0 0 2px var(--ink), 0 0 0 4px var(--brass); }
+.rd.hint { box-shadow: inset 0 -3px 0 rgba(80,55,20,.25), 0 0 14px 2px rgba(220,171,85,.7); }
+.rd.blank { opacity: .3; }
+.rd:disabled { cursor: default; }
+.act { display: flex; align-items: center; gap: 14px; }
+.lights { display: flex; gap: 7px; align-items: center; }
+.lights i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--brass-deep); transition: background .25s, box-shadow .25s; }
+.lights i.on { background: var(--brass); border-color: var(--brass); box-shadow: 0 0 10px rgba(220,171,85,.55); }
+.roll {
+  font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .04em;
+  color: #1d1505; border: 0; border-radius: 999px; padding: 13px 28px; cursor: pointer; min-width: 150px;
+  background: linear-gradient(180deg, #f0c674, var(--brass) 45%, var(--brass-deep));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 22px -8px rgba(220,171,85,.6), 0 2px 0 #6e4f1c;
+  transition: transform .12s, filter .2s, opacity .2s;
+}
+.roll:hover:not(:disabled) { filter: brightness(1.06); }
+.roll:active:not(:disabled) { transform: translateY(2px); }
+.roll:disabled { cursor: default; opacity: .38; filter: saturate(.5); }
+.msg { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; min-height: 1.5em; line-height: 1.5; }
+.msg strong { color: var(--brass); font-weight: 700; }
+.keys { font-size: 11px; color: #5c6a7b; margin-top: 4px; font-family: var(--mono); }
+.keys kbd { font-family: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+@media (max-width: 880px) {
+  .keys { display: none; }
+  .controls { margin-top: 8px; gap: 8px; flex-direction: column; align-items: stretch; }
+  .readout { gap: 4px; justify-content: space-between; }
+  .rd { width: auto; flex: 1; aspect-ratio: 1; height: auto; max-width: 40px; padding: 4px; border-radius: 7px; }
+  .rd i { width: 4.5px; height: 4.5px; } .rd.one i { width: 7px; height: 7px; }
+  .act { gap: 10px; }
+  .lights { gap: 4px; } .lights i { width: 8px; height: 8px; }
+  .roll { flex: 1; min-width: 0; padding: 11px 8px; font-size: 12px; white-space: nowrap; letter-spacing: .01em; }
+  .msg { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; min-height: 2.8em; }
+}
+
+/* Scorecard */
+.card { border-radius: 20px; background: linear-gradient(180deg, #131c27, #111923); box-shadow: inset 0 0 0 1px var(--line); padding: 6px 4px 10px; overflow-x: auto; }
+.sheet { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sheet th, .sheet td { padding: 0 10px; height: 40px; text-align: left; }
+.sheet thead th { font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; height: 38px; }
+.sheet thead th.p { text-align: center; width: 64px; }
+.sheet thead th.p.cur { color: var(--brass); }
+.sheet .sec td.p { width: 64px; text-align: center; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--muted); }
+.sheet .sec td.p.cur { color: var(--brass); }
+.sheet .sec td { height: 30px; padding-top: 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 700; border-bottom: 1px solid rgba(220,171,85,.22); }
+.sheet .sec td span { color: var(--muted); letter-spacing: .08em; text-transform: none; font-weight: 500; margin-left: 8px; font-size: 11px; }
+.sheet tbody tr.cat td { border-bottom: 1px solid rgba(39,55,73,.55); }
+.sheet tr.cat.live:hover td, .sheet tr.cat.live:focus-within td { background: rgba(220,171,85,.05); }
+.lab { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lab b { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.lab small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.lab .s { display: none; }
+@media (max-width: 390px) { .lab b { font-size: 10px !important; letter-spacing: -.01em; } }
+@media (max-width: 390px) { .card { padding-right: 6px !important; } .sheet .sec td:last-child::after, .sheet tr.grand td:last-child::before { right: -4px !important; } .sheet tbody tr.cat td:last-child::after { right: 3px !important; } }
+@media (max-width: 880px) {
+  .lab small, .lab .l, .lab .mini, .lab .glyph { display: none; }
+  .lab .s { display: inline; }
+  .lab b { font-size: 14px; font-weight: 600; }
+  .lab { gap: 0; }
+  .sheet th, .sheet td { padding: 0 3px; height: 31px; }
+  .sheet th:first-child, .sheet td:first-child { padding-left: 7px; }
+  .sheet thead th { font-size: 9.5px; height: 28px; letter-spacing: .06em; }
+  .sheet { table-layout: fixed; }
+  .sheet thead th.p { width: 38px; padding: 0 1px; }
+  .sheet td.v { padding: 0 1px; }
+  .lab b { overflow: hidden; text-overflow: ellipsis; }
+  .sheet .bar { width: auto; max-width: 26px; margin-inline: 4px; }
+  .sheet .sec td { height: 24px; padding-top: 6px; font-size: 10.5px; }
+  .sheet .sec td span { display: none; }
+  .sheet .sec td.p { width: 38px; padding: 6px 1px 0; font-size: 11px; letter-spacing: .06em; }
+  td.v { font-size: 18px; }
+  .pot { height: 30px; font-size: 16px; border-radius: 7px; max-width: 36px; }
+  .sheet tr.sub td:first-child { font-size: 12.5px; }
+  .sheet tr.sub td { height: 28px; font-size: 11px; }
+  .sheet tr.sub td.v { font-size: 15px; }
+  .bar { width: 26px; }
+  .sheet tr.grand td { height: 38px; font-size: 15px; }
+  #sheet tr.grand td { height: 48px; }
+  #sheet tr.grand td.v { font-family: "Oswald", "Arial Narrow", var(--mono); font-weight: 600; font-size: 21px; letter-spacing: 0; line-height: 1; } /* tall, narrow digits: 3-digit totals fit */
+}
+.mini { width: 18px; height: 18px; flex: none; border-radius: 4px; background: var(--bone); display: grid; grid-template: repeat(3,1fr)/repeat(3,1fr); padding: 2.5px; }
+.mini i { width: 3px; height: 3px; border-radius: 50%; background: var(--pip); place-self: center; }
+.glyph { width: 18px; flex: none; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--brass-deep); }
+td.v { text-align: center !important; font-family: var(--mono); font-size: 15px; font-weight: 700; }
+td.v.cur { background: rgba(220,171,85,.035); }
+td.v .zero { color: var(--zero); opacity: .75; }
+td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
+.pot:hover, .pot:focus-visible { background: var(--brass); color: #1d1505; border-style: solid; transform: scale(1.06); }
+.pot:disabled { cursor: default; opacity: .55; transform: none; }
+tr.cat.pick td { background: rgba(220,171,85,.14) !important; }
+tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-style: solid; animation: pickPulse .7s ease-in-out infinite alternate; }
+@keyframes pickPulse { from { box-shadow: 0 0 0 0 rgba(220,171,85,.0); } to { box-shadow: 0 0 0 4px rgba(220,171,85,.35); } }
+.pot.z { color: var(--zero); border-color: rgba(210,122,102,.4); background: transparent; }
+.pot.z:hover, .pot.z:focus-visible { background: var(--zero); color: #1d1505; }
+.lock { color: #4a5868; font-size: 12px; }
+.sheet tr.sub td { height: 34px; color: var(--muted); font-size: 12.5px; }
+.sheet tr.sub td.v { font-size: 13px; color: var(--text); }
+.bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin: 4px auto 0; width: 40px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--brass); transition: width .5s; }
+.bar.done i { background: #8cc49a; }
+.got { color: #8cc49a; }
+.sheet tr.grand td { height: 50px; border-top: 1px solid rgba(220,171,85,.35); font-family: var(--display); font-weight: 700; font-size: 14px; }
+.sheet tr.grand td.v { font-family: var(--display); font-size: 18px; color: var(--brass); }
+
+/* Overlays */
+.veil { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(6,10,15,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.panel { width: min(440px, 100%); max-height: 100%; overflow: auto; border-radius: 22px; padding: 26px; background: var(--lacquer); box-shadow: inset 0 0 0 1px rgba(220,171,85,.3), 0 40px 80px -20px rgba(0,0,0,.8); animation: rise .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes rise { from { transform: translateY(14px) scale(.97); opacity: 0; } }
+.panel h3 { font-family: var(--display); font-weight: 800; font-size: 22px; margin: 0 0 6px; text-wrap: balance; }
+.panel p { color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
+.seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; margin-bottom: 22px; }
+.seg button { border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 12px 0 10px; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 18px; }
+.seg button small { display: block; font-family: var(--body); font-weight: 500; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.seg button[aria-checked="true"] { border-color: var(--brass); background: rgba(220,171,85,.1); color: var(--brass); }
+.row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.panel .roll { min-width: 0; padding: 12px 24px; font-size: 14px; }
+.invlink { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
+.invlink .ghost { flex: none; border-radius: 10px; padding: 0 14px; font-size: 13px; min-width: 72px; }
+.invlink .ghost.done { border-color: var(--brass); color: var(--brass); }
+.invlink input { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 16px; /* 16px+ or iPhone zooms in on focus */ color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+.invstatus { font-size: 13px; color: var(--brass) !important; display: flex; align-items: center; gap: 8px; }
+.invstatus::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.2s ease-in-out infinite; flex: none; }
+.invstatus.err { color: var(--zero) !important; }
+.invstatus.err::before { animation: none; }
+@keyframes blink { 50% { opacity: .25; } }
+.results { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+.results li { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); }
+.results li.win { box-shadow: inset 0 0 0 1px var(--brass); background: rgba(220,171,85,.08); }
+.results b { font-family: var(--display); font-size: 20px; }
+.results li.win b { color: var(--brass); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.tile { padding: 11px 8px 9px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
+.tile b { display: block; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--brass); line-height: 1.1; white-space: nowrap; }
+.tile span { display: block; font-size: 10.5px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-top: 3px; }
+.tile small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facts { list-style: none; padding: 0; margin: 0 0 16px; }
+.facts li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.facts li:last-child { border-bottom: 0; }
+.facts b { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.recent { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 5px; }
+.recent li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.03); font-size: 13px; }
+.recent i { font-style: normal; font-family: var(--mono); font-weight: 700; font-size: 11px; text-align: center; border-radius: 6px; padding: 2px 0; background: rgba(255,255,255,.06); color: var(--muted); }
+.recent i.w { background: rgba(220,171,85,.18); color: var(--brass); }
+.recent span small { color: var(--muted); margin-left: 6px; font-size: 11.5px; }
+.recent b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.statsEmpty { color: var(--muted); margin: 4px 0 20px; line-height: 1.55; }
+#statsReset.armed { color: var(--zero); box-shadow: inset 0 0 0 1px var(--zero); }
+.big { font-family: var(--display); font-weight: 800; font-size: 56px; color: var(--brass); line-height: 1; margin: 6px 0 4px; }
+.rules { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
+.rules li { padding-left: 16px; position: relative; }
+.rules li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
+.rules span { color: var(--muted); }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+@media (max-width: 880px) {
+  .table .board, .table .readout, .turn { display: none !important; }
+  .turn { order: 0; justify-content: flex-start; margin-bottom: 4px; height: 28px; flex: none; align-items: center; overflow: hidden; }
+  .round { line-height: 1.3; }
+  .seat { display: flex; gap: 5px; }
+  #seatTop { order: 1; margin-bottom: 6px; }
+  #seatTop .who { padding: 5px 7px; }
+  .msg { order: 2; margin: 0 0 6px; padding: 0 9px; border-radius: 10px; background: rgba(220,171,85,.1); box-shadow: inset 0 0 0 1px rgba(220,171,85,.25); color: var(--text); font-size: 11px; line-height: 1.35; height: calc(2 * 1.35em + 10px); min-height: 0; flex: none; display: flex; align-items: center; overflow: hidden; }
+  .stage { order: 3; }
+  .controls { order: 4; margin-top: 8px; }
+  #seatBottom { order: 5; margin-top: 8px; }
+  .act { justify-content: space-between; min-width: 0; }
+  .lights { flex: none; }
+  .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
+  .lights i { width: 9px; height: 9px; }
+  .card { display: flex; padding: 0 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge */
+  /* Section dividers: every cell draws its piece the same way (no table border), so Safari renders one even line */
+  .sheet .sec td { position: relative; border-bottom-color: transparent; }
+  .sheet .sec td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(220,171,85,.38); pointer-events: none; z-index: 1; }
+  .sheet .sec td:last-child::after { right: -10px; } /* divider runs on to the card edge, matching the left */
+  .sheet tr.grand td { position: relative; border-top-color: transparent; }
+  .sheet tr.grand td::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: rgba(220,171,85,.35); }
+  .sheet tr.grand td:last-child::before { right: -10px; }
+  /* row lines sit centered: they start at the label indent and stop the same distance from the right edge */
+  .sheet tbody tr.cat td { border-bottom: 0; position: relative; }
+  .sheet tbody tr.cat td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(39,55,73,.55); pointer-events: none; }
+  .sheet tbody tr.cat td:first-child::after { left: 7px; }
+  .sheet tbody tr.cat td:last-child::after { right: -3px; }
+  .sheet { height: 100%; }
+  .sheet th, .sheet td { height: auto; }
+  .sheet tbody tr.cat td { height: 30px; }
+  /* phone scorecard text sizes (these win over the general rules above) */
+  .lab b { font-size: 12px; letter-spacing: -.01em; }
+  #sheet td.v { font-size: 16px; }
+  #sheet .pot { height: 30px; font-size: 15px; border-radius: 7px; max-width: 36px; }
+  #sheet tr.sub td:first-child { font-size: 11.5px; }
+  #sheet tr.sub td.v { font-size: 13.5px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i></div>
+      <div>
+        <h1>Pips<span>.</span></h1>
+        <p>Five dice &#xb7; thirteen boxes</p>
+      </div>
+    </div>
+    <div class="tools">
+      <span class="stat">Best <b id="best">&#x2014;</b></span>
+      <button class="ghost" id="soundBtn" aria-pressed="true">Sound on</button>
+      <button class="ghost" id="statsBtn">Stats</button>
+      <button class="ghost" id="rulesBtn">Rules</button>
+      <button class="ghost" id="newBtn">New game</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="table" aria-label="Dice tray">
+      <div class="turn">
+        <h2 id="who">Your turn</h2>
+        <span class="round"><button class="mode" id="modeBtn"></button> &#xb7; Round <b id="round">1</b> of 13</span>
+      </div>
+      <div class="board" id="board" hidden></div>
+      <div class="seat" id="seatTop"></div>
+      <div class="stage" id="stage">
+        <div class="banner" id="banner"></div>
+      </div>
+      <div class="controls">
+        <div class="readout" id="readout" aria-label="Dice"></div>
+        <div class="act">
+          <div class="lights" id="lights" aria-label="Rolls left"><i></i><i></i><i></i></div>
+          <button class="roll" id="rollBtn">Throw</button>
+        </div>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="seat" id="seatBottom"></div>
+      <p class="keys"><kbd>Space</kbd> throw &#xb7; <kbd>1</kbd>&#x2013;<kbd>5</kbd> hold a die &#xb7; click a die in the tray to hold it</p>
+    </section>
+
+    <section class="card" aria-label="Scorecard">
+      <table class="sheet" id="sheet"></table>
+    </section>
+  </main>
+</div>
+
+<div class="veil" id="setup" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h3 id="setupTitle">New game</h3>
+    <p>Play the computer, play a friend on their own phone (online), practice solo, or pass one device around. Highest total after thirteen rounds wins.</p>
+    <div class="seg" id="seg" role="radiogroup" aria-label="Number of players">
+      <button role="radio" aria-checked="true" data-n="bot">CPU<small>vs computer</small></button>
+      <button role="radio" aria-checked="false" data-n="online">2<small>online</small></button>
+      <button role="radio" aria-checked="false" data-n="1">1<small>solo</small></button>
+      <button role="radio" aria-checked="false" data-n="2">2<small>players</small></button>
+      <button role="radio" aria-checked="false" data-n="3">3<small>players</small></button>
+      <button role="radio" aria-checked="false" data-n="4">4<small>players</small></button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="setupCancel">Keep playing</button>
+      <button class="roll" id="setupGo">Start game</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="invite" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+    <h3 id="inviteTitle">Play a friend online</h3>
+    <p id="inviteText">Send this link to your opponent. The game starts as soon as they open it on their phone.</p>
+    <div class="invlink" id="inviteBox" hidden><input id="inviteLink" readonly aria-label="Invite link"><button class="ghost" id="inviteCopy" type="button">Copy</button></div>
+    <p class="invstatus" id="inviteStatus">Setting up a game room&#x2026;</p>
+    <div class="row">
+      <button class="ghost" id="inviteCancel">Cancel</button>
+      <button class="roll" id="inviteShare" hidden>Share link</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="over" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <h3 id="overTitle">Game over</h3>
+    <div id="overBody"></div>
+    <div class="row">
+      <button class="ghost" id="overView">View scorecard</button>
+      <button class="ghost" id="overChange">Change players</button>
+      <button class="roll" id="overAgain">Play again</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="stats" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <h3 id="statsTitle">Your stats</h3>
+    <div id="statsBody"></div>
+    <div class="row">
+      <button class="ghost" id="statsReset">Reset</button>
+      <button class="roll" id="statsClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="rules" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <h3 id="rulesTitle">How to play</h3>
+    <ul class="rules">
+      <li><b>Throw up to three times a turn.</b> <span>Press Throw and the dice tumble into the tray. Whatever lands face up is your roll.</span></li>
+      <li><b>Hold dice between throws.</b> <span>Click a die in the tray (or below it) and it moves to the rail. Click it again to put it back.</span></li>
+      <li><b>Then score one box.</b> <span>Every box gets used once, even for zero. Thirteen turns, thirteen boxes.</span></li>
+      <li><b>Upper section:</b> <span>add up the dice showing that number. Reach 63 for a +35 bonus.</span></li>
+      <li><b>Lower section:</b> <span>three or four of a kind score the sum of all dice. Full house 25, small straight 30, large straight 40, Yahtzee (five of a kind) 50. Chance is any sum.</span></li>
+      <li><b>Extra Yahtzee:</b> <span>+100 if you already scored 50 there. It then acts as a joker: use its upper box if open, otherwise any lower box at full value.</span></li>
+    </ul>
+    <div class="row"><button class="roll" id="rulesClose">Got it</button></div>
+  </div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+<script>
+(() => {
+  /* ================= rules & scoring ================= */
+  const UPPER = ['ones','twos','threes','fours','fives','sixes'];
+  const CATS = [
+    { id:'ones',   label:'Ones',   note:'sum of 1s', n:1 },
+    { id:'twos',   label:'Twos',   note:'sum of 2s', n:2 },
+    { id:'threes', label:'Threes', note:'sum of 3s', n:3 },
+    { id:'fours',  label:'Fours',  note:'sum of 4s', n:4 },
+    { id:'fives',  label:'Fives',  note:'sum of 5s', n:5 },
+    { id:'sixes',  label:'Sixes',  note:'sum of 6s', n:6 },
+    { id:'three',  label:'Three of a kind', s:'3 of a kind', note:'sum', g:'3\u00d7' },
+    { id:'four',   label:'Four of a kind', s:'4 of a kind',  note:'sum', g:'4\u00d7' },
+    { id:'full',   label:'Full house', s:'Full house',      note:'25',  g:'FH' },
+    { id:'small',  label:'Small straight', s:'Sm. straight',  note:'30',  g:'4\u2192' },
+    { id:'large',  label:'Large straight', s:'Lg. straight',  note:'40',  g:'5\u2192' },
+    { id:'five',   label:'Yahtzee', s:'Yahtzee',  note:'50',  g:'5\u00d7' },
+    { id:'chance', label:'Chance',          note:'sum', g:'?' },
+  ];
+  const LOWER = CATS.filter(c => !c.n).map(c => c.id);
+  const PIPS = { 1:[5], 2:[3,7], 3:[3,5,7], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,7,9] };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const rnd6 = () => 1 + Math.floor(Math.random() * 6);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  // No zooming: tapping dice quickly made iPhone Safari zoom in. Safari ignores the viewport's no-zoom setting,
+  // so block its pinch gesture and treat a second tap within 350 ms as a tap, not a double-tap zoom.
+  // Text boxes are left alone so they can still be selected.
+  (() => {
+    let lastEnd = 0;
+    document.addEventListener('touchend', e => {
+      const now = e.timeStamp, quick = now - lastEnd < 350;
+      lastEnd = now;
+      if (!quick || !e.cancelable || e.touches.length || e.target.closest('input, textarea, select')) return;
+      e.preventDefault(); // no double-tap zoom, anywhere
+      // cancelling the tap also cancels its click, so deliver it ourselves: quick taps on buttons still count
+      const t = e.target.closest('button, a, label, [role="button"]');
+      if (t && !t.disabled) t.click();
+    }, { passive: false });
+    document.addEventListener('touchstart', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false }); // pinch
+    ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+    // The dice tray takes every touch itself (the game reads taps through pointer events, which still fire),
+    // so Safari never gets to treat quick taps on the dice as a double-tap zoom.
+    const tray = document.getElementById('stage');
+    if (tray) tray.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button, a, input')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  })();
+  let state, rolling = false, hintIdx = [], pickN = store.get('pips-mode', 'bot'), botActing = false, botMsg = '', gameId = 0, settleWaiters = [];
+  const isBot = () => !!(state && !state.over && state.players[state.cur].bot);
+  // ---- online (two phones, peer-to-peer) ----
+  const net = { peer: null, conn: null, me: 0, code: null, connected: false, lastSend: 0, moving: false, retry: null, targets: [], lastRecv: 0, resuming: false, hostTimer: null };
+  const online = () => !!state && state.mode === 'online';
+  const myTurn = () => !online() || state.cur === net.me;
+  const remoteTurn = () => online() && !state.over && (state.cur !== net.me || !net.connected);
+  const locked = () => isBot() || remoteTurn();
+  const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].name;
+  const shortOf = i => online() ? (i === net.me ? 'You' : 'Opp') : state.players[i].short;
+  const tagOf = i => state.players[i].bot ? 'CPU' : online() ? (i === net.me ? 'YOU' : 'OPP') : state.players[i].name === 'You' ? 'YOU' : 'P' + (i + 1);
+  const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Your opponent scored ${n.s} in ${n.label}.`; };
+  let muted = store.get('pips-muted', false);
+  let best = store.get('pips-best', null);
+
+  function newState(mode) {
+    const mk = (name, short, bot) => ({ name, short, bot, scores: Object.fromEntries(CATS.map(c => [c.id, null])), fiveBonus: 0 });
+    const players = mode === 'online' ? [mk('Player 1', 'P1', false), mk('Player 2', 'P2', false)]
+      : mode === 'bot' ? [mk('You', 'You', false), mk('Computer', 'CPU', true)]
+      : +mode === 1 ? [mk('You', 'Score', false)]
+      : Array.from({ length: +mode }, (_, i) => mk('Player ' + (i + 1), 'P' + (i + 1), false));
+    return {
+      mode: String(mode), players,
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      cur: 0, round: 1, rollsLeft: 3, rolled: false, over: false, last: null,
+      dice: Array.from({ length: 5 }, () => ({ v: rnd6(), held: false })),
+    };
+  }
+  const vals = () => state.dice.map(d => d.v);
+  const counts = v => { const c = [0,0,0,0,0,0,0]; v.forEach(x => c[x]++); return c; };
+  const sum = v => v.reduce((a, b) => a + b, 0);
+  function runOf(v, len) {
+    const s = new Set(v);
+    for (let a = 1; a + len - 1 <= 6; a++) {
+      let ok = true; for (let k = a; k < a + len; k++) if (!s.has(k)) { ok = false; break; }
+      if (ok) return a;
+    }
+    return 0;
+  }
+  function scoreFor(id, v) {
+    const c = counts(v), mx = Math.max(...c), cat = CATS.find(x => x.id === id);
+    if (cat.n) return c[cat.n] * cat.n;
+    switch (id) {
+      case 'three': return mx >= 3 ? sum(v) : 0;
+      case 'four':  return mx >= 4 ? sum(v) : 0;
+      case 'full':  return c.filter(x => x).sort().join() === '2,3' ? 25 : 0;
+      case 'small': return runOf(v, 4) ? 30 : 0;
+      case 'large': return runOf(v, 5) ? 40 : 0;
+      case 'five':  return mx === 5 ? 50 : 0;
+      case 'chance': return sum(v);
+    }
+    return 0;
+  }
+  function legal(p, v) {
+    const isFive = Math.max(...counts(v)) === 5;
+    const open = CATS.filter(x => p.scores[x.id] === null).map(x => x.id);
+    const out = {};
+    if (isFive && p.scores.five !== null) {
+      const bonus = p.scores.five === 50, up = UPPER[v[0] - 1];
+      if (p.scores[up] === null) out[up] = scoreFor(up, v);
+      else {
+        const lo = open.filter(id => LOWER.includes(id));
+        if (lo.length) lo.forEach(id => out[id] = id === 'full' ? 25 : id === 'small' ? 30 : id === 'large' ? 40 : scoreFor(id, v));
+        else open.forEach(id => out[id] = scoreFor(id, v));
+      }
+      return { scores: out, joker: true, bonus };
+    }
+    open.forEach(id => out[id] = scoreFor(id, v));
+    return { scores: out, joker: false, bonus: false };
+  }
+  function totals(p) {
+    const upper = UPPER.reduce((a, id) => a + (p.scores[id] || 0), 0);
+    const bonus = upper >= 63 ? 35 : 0;
+    const lower = LOWER.reduce((a, id) => a + (p.scores[id] || 0), 0);
+    return { upper, bonus, lower, total: upper + bonus + lower + p.fiveBonus };
+  }
+  function contrib(id, v) {
+    const c = counts(v), all = [0,1,2,3,4], cat = CATS.find(x => x.id === id), five = Math.max(...c) === 5;
+    if (cat.n) return all.filter(i => v[i] === cat.n);
+    if (id === 'three' || id === 'four') return Math.max(...c) >= (id === 'three' ? 3 : 4) ? all : [];
+    if (id === 'full') return scoreFor('full', v) || five ? all : [];
+    if (id === 'small' || id === 'large') {
+      const len = id === 'small' ? 4 : 5, a = runOf(v, len);
+      if (!a) return five ? all : [];
+      const out = []; for (let k = a; k < a + len; k++) out.push(v.indexOf(k));
+      return out;
+    }
+    if (id === 'five') return five ? all : [];
+    return all;
+  }
+
+  /* ================= sound ================= */
+  let ac = null;
+  function audio() {
+    if (muted) return null;
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { return null; }
+    loadSfx();
+    return ac;
+  }
+  // Real dice recordings (sounds/, MIT, from the 3D Dice project): plastic dice hitting each other, dice on
+  // the wooden rail, and dice landing on felt. Loaded on the first sound, played with volume set by how hard
+  // the die hit, a small random pitch change so repeats don't sound identical, and panned to where it hit.
+  const SFX = { die: 15, wood: 7, felt: 6 }, sfx = {};
+  let sfxLoading = false;
+  function loadSfx() {
+    if (sfxLoading || !ac) return;
+    sfxLoading = true;
+    const decode = buf => new Promise((res, rej) => { const r = ac.decodeAudioData(buf, res, rej); if (r && r.then) r.then(res, rej); });
+    Object.entries(SFX).forEach(([kind, count]) => {
+      sfx[kind] = [];
+      for (let k = 1; k <= count; k++) fetch('sounds/' + kind + k + '.mp3').then(r => r.arrayBuffer()).then(decode).then(b => sfx[kind].push(b)).catch(() => {});
+    });
+  }
+  // kind: 'die', 'wood' or 'felt'; level 0..1; pan -1..1. Returns false if the recordings aren't ready yet.
+  function hitSound(kind, level, pan = 0, delay = 0) {
+    if (!audio()) return true;
+    loadSfx();
+    const list = sfx[kind];
+    if (!list || !list.length) return false;
+    const t = ac.currentTime + delay;
+    const src = ac.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, level));
+    let node = src.connect(g);
+    if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = Math.max(-.7, Math.min(.7, pan)); node = node.connect(sp); }
+    node.connect(ac.destination);
+    src.start(t);
+    return true;
+  }
+
+  function chime(big) {
+    if (!audio()) return;
+    const now = ac.currentTime;
+    (big ? [660, 880, 1100, 1320] : [880, 1320]).forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const t = now + i * (big ? 0.09 : 0.05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + (big ? 1.2 : 0.5));
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.3);
+    });
+  }
+
+  /* ================= 3D world ================= */
+  const stage = $('stage');
+  const has3D = !!(window.THREE && window.CANNON) && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
+  const DS = 0.78, HS = DS / 2, GY = 1.9; // die size (world units), half size, release height
+  let trayGroup = null, wallBodies = [], trayPending = null, trayMats = null;
+  const FACE_VALS = [3, 4, 2, 5, 1, 6]; // BoxGeometry order: +x, -x, +y, -y, +z, -z
+  let renderer, scene, camera, world, meshes = [], bodies = [], rings = [], raycaster, UP;
+  let FACE_N = [];
+  const lastHit = [0,0,0,0,0];
+  const anims = [null,null,null,null,null];
+  let flying = false, flyT0 = 0, calm = 0, nudges = 0;
+  let downInfo = null;
+
+  function faceTexture(n) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(96, 84, 10, 128, 128, 200);
+    grd.addColorStop(0, '#fffbf3'); grd.addColorStop(.65, '#f1e7d3'); grd.addColorStop(1, '#cbb995');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+    PIPS[n].forEach(k => {
+      const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64;
+      const r = n === 1 ? 36 : 22;
+      g.beginPath(); g.arc(x, y + 2, r, 0, 7); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+      const pg = g.createRadialGradient(x - r * .3, y - r * .35, 1, x, y, r);
+      if (n === 1) { pg.addColorStop(0, '#d9584a'); pg.addColorStop(1, '#8e2219'); }
+      else { pg.addColorStop(0, '#454a58'); pg.addColorStop(1, '#14161c'); }
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = pg; g.fill();
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    return t;
+  }
+  function roundedBox(s, r, seg) {
+    const geo = new THREE.BoxGeometry(s, s, s, seg, seg, seg);
+    const p = geo.attributes.position, nm = geo.attributes.normal, h = s / 2 - r;
+    const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+    const cl = x => Math.max(-h, Math.min(h, x));
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      c.set(cl(v.x), cl(v.y), cl(v.z));
+      d.subVectors(v, c).normalize();
+      nm.setXYZ(i, d.x, d.y, d.z);
+      v.copy(c).addScaledVector(d, r);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    p.needsUpdate = true; nm.needsUpdate = true;
+    return geo;
+  }
+  function feltTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1a2a3c'; g.fillRect(0, 0, 512, 512);
+    const img = g.getImageData(0, 0, 512, 512);
+    for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - .5) * 14; img.data[i] += n; img.data[i+1] += n; img.data[i+2] += n; }
+    g.putImageData(img, 0, 0);
+    const vg = g.createRadialGradient(256, 256, 80, 256, 256, 380);
+    vg.addColorStop(0, 'rgba(60,90,120,.18)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = vg; g.fillRect(0, 0, 512, 512);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  function init3D() {
+    UP = new THREE.Vector3(0, 1, 0);
+    FACE_N = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a => new THREE.Vector3(a[0], a[1], a[2]));
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    stage.prepend(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e141c);
+    scene.fog = new THREE.Fog(0x0e141c, 22, 40);
+    camera = new THREE.PerspectiveCamera(36, 4 / 3, 0.1, 100);
+
+    scene.add(new THREE.HemisphereLight(0xfff1dc, 0x101826, 0.55));
+    const key = new THREE.DirectionalLight(0xffe6c0, 1.25);
+    key.position.set(-4, 14, 7); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 });
+    key.shadow.radius = 4; key.shadow.bias = -0.0005;
+    scene.add(key);
+    const rim = new THREE.PointLight(0xdcab55, 0.6, 30); rim.position.set(6, 5, -6); scene.add(rim);
+
+    // table, tray floor, walls, rail
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x05080c, roughness: 1 }));
+    table.rotation.x = -Math.PI / 2; table.position.y = -0.01; table.receiveShadow = true; scene.add(table);
+    trayMats = {
+      felt: new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x1d2c3e, roughness: .35, metalness: .2 }),
+      brass: new THREE.MeshStandardMaterial({ color: 0xdcab55, roughness: .3, metalness: .85 }),
+      rail: null, // set below (walnut, like the frame)
+      wood: new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xffffff, roughness: .38, metalness: .05 }),
+    };
+    trayMats.rail = trayMats.wood;
+    // hold shelf: five die-shaped pockets with a brass outline; a held die's pocket glows warm
+    const P = 0.9, edgeShape = rrShape(P, P, 0.16); edgeShape.holes.push(rrShape(P - 0.05, P - 0.05, 0.14));
+    const pocketGeo = new THREE.ShapeGeometry(rrShape(P, P, 0.16), 8), edgeGeo = new THREE.ShapeGeometry(edgeShape, 8);
+    const glowTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      const rg = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+      rg.addColorStop(0, 'rgba(240,198,116,1)'); rg.addColorStop(.45, 'rgba(220,171,85,.45)'); rg.addColorStop(1, 'rgba(220,171,85,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+    })();
+    for (let i = 0; i < 5; i++) {
+      const slot = new THREE.Group();
+      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(0x0f2033), roughness: 1 }));
+      pocket.rotation.x = -Math.PI / 2; pocket.position.y = 0.081; pocket.receiveShadow = true;
+      const edge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({ color: 0xdcab55, transparent: true, opacity: .3, depthWrite: false }));
+      edge.rotation.x = -Math.PI / 2; edge.position.y = 0.083;
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.084;
+      slot.add(pocket, edge, glow); slot.userData = { edge, glow };
+      scene.add(slot); rings.push(slot);
+    }
+
+    // physics
+    world = new CANNON.World();
+    world.gravity.set(0, -48, 0);
+    world.broadphase = new CANNON.NaiveBroadphase();
+    world.solver.iterations = 24;
+    world.allowSleep = true;
+    const diceMat = new CANNON.Material('dice'), floorMat = new CANNON.Material('floor'), wallPM = new CANNON.Material('wall');
+    // firm contacts (high stiffness, low relaxation) so dice clack instead of sinking in; little bounce, felt-like friction
+    const firm = { contactEquationStiffness: 1e8, contactEquationRelaxation: 2.5, frictionEquationStiffness: 1e8, frictionEquationRelaxation: 2.5 };
+    // hard dice: they ricochet off each other and the walls, and slide off rather than lean or stick together
+    world.addContactMaterial(new CANNON.ContactMaterial(floorMat, diceMat, { friction: 0.42, restitution: 0.22, ...firm }));
+    world.addContactMaterial(new CANNON.ContactMaterial(wallPM, diceMat, { friction: 0.04, restitution: 0.5, ...firm }));
+    world.addContactMaterial(new CANNON.ContactMaterial(diceMat, diceMat, { friction: 0.08, restitution: 0.55, ...firm }));
+    const plane = (mat, pos, axis, ang) => {
+      const b = new CANNON.Body({ mass: 0, material: mat, shape: new CANNON.Plane() });
+      b.position.set(pos[0], pos[1], pos[2]);
+      if (axis) b.quaternion.setFromAxisAngle(new CANNON.Vec3(axis[0], axis[1], axis[2]), ang);
+      b.isWall = true; world.addBody(b);
+      return b;
+    };
+    plane(floorMat, [0, 0, 0], [1, 0, 0], -Math.PI / 2);
+    trayMats.wallPM = wallPM;
+    buildTray(trayFor('wide'));
+    plane(wallPM, [0, 9, 0], [1, 0, 0], Math.PI / 2);
+
+    const geo = roundedBox(DS, 0.1, 6);
+    const tex = {}; [1,2,3,4,5,6].forEach(n => tex[n] = faceTexture(n));
+    for (let i = 0; i < 5; i++) {
+      const mats = FACE_VALS.map(n => new THREE.MeshStandardMaterial({ map: tex[n], roughness: .32, metalness: 0, emissive: 0xdcab55, emissiveIntensity: 0 }));
+      const m = new THREE.Mesh(geo, mats);
+      m.castShadow = true; m.userData.i = i; scene.add(m); meshes.push(m);
+      const b = new CANNON.Body({ mass: 1, material: diceMat, shape: new CANNON.Box(new CANNON.Vec3(HS, HS, HS)) });
+      b.linearDamping = 0.05; b.angularDamping = 0.14; b.sleepSpeedLimit = 0.15; b.sleepTimeLimit = 0.4;
+      b.addEventListener('collide', e => onHit(i, e));
+      world.addBody(b); bodies.push(b);
+    }
+    raycaster = new THREE.Raycaster();
+
+    const ro = new ResizeObserver(fit); ro.observe(stage); fit();
+    stage.addEventListener('pointerdown', onDown);
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+    let last = performance.now();
+    const loop = t => {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      stepTweens(t);
+      world.step(1 / 120, dt, 10);
+      netFrame(t);
+      for (let i = 0; i < 5; i++) { meshes[i].position.copy(bodies[i].position); meshes[i].quaternion.copy(bodies[i].quaternion); }
+      if (flying) checkSettle(t);
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  let portrait = false, tray = null;
+  // Tray interior bounds plus the hold rail. 'wide' suits landscape; 'tall' is sized to fill a portrait stage,
+  // with the play area filling the view and the hold row along the bottom edge.
+  const srgb = hex => new THREE.Color(hex).convertSRGBToLinear();
+  function rrShape(w, h, r) {
+    const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+    sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    return sh;
+  }
+  function woodTexture() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#3a2417'; g.fillRect(0, 0, 1024, 256);
+    for (let i = 0; i < 180; i++) { // long wavy grain lines
+      const y0 = Math.random() * 256, amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
+      g.strokeStyle = Math.random() < .5 ? `rgba(20,10,5,${.15 + Math.random() * .25})` : `rgba(120,74,44,${.08 + Math.random() * .18})`;
+      g.lineWidth = .6 + Math.random() * 2.2;
+      g.beginPath();
+      for (let x = 0; x <= 1024; x += 16) { const y = y0 + Math.sin(x * f + ph) * amp; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 1.2); t.anisotropy = 4;
+    return t;
+  }
+  // felt sized to the tray, with fibres, darker edges and an inset brass pinstripe like a card table
+  function feltMatTexture(wu, du) {
+    const k = Math.min(110, 1400 / Math.max(wu, du)), W = Math.round(wu * k), H = Math.round(du * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#11243a'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 22; i++) { // short fibres
+      const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI, l = 1.5 + Math.random() * 3;
+      g.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.07)';
+      g.lineWidth = .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .2, W / 2, H / 2, Math.max(W, H) * .62);
+    vg.addColorStop(0, 'rgba(90,140,190,.08)'); vg.addColorStop(1, 'rgba(0,0,0,.12)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    const line = (inset, alpha, width) => {
+      const m = inset * k, r = 0.18 * k;
+      g.strokeStyle = `rgba(220,171,85,${alpha})`; g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(m + r, m); g.lineTo(W - m - r, m); g.quadraticCurveTo(W - m, m, W - m, m + r);
+      g.lineTo(W - m, H - m - r); g.quadraticCurveTo(W - m, H - m, W - m - r, H - m);
+      g.lineTo(m + r, H - m); g.quadraticCurveTo(m, H - m, m, H - m - r);
+      g.lineTo(m, m + r); g.quadraticCurveTo(m, m, m + r, m); g.stroke();
+    };
+    line(0.2, .55, Math.max(1.5, k * 0.025));
+    line(0.27, .2, Math.max(1, k * 0.012));
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    return t;
+  }
+  function trayFor(kind, a) {
+    if (kind === 'wide') return { kind, x0: -5, x1: 5, z0: -3.4, z1: 2.6, rc: new THREE.Vector3(0, 0, 3.95), ax: new THREE.Vector3(1, 0, 0), sp: 1.5, rl: 8.2 };
+    const W = 5.4, Vh = W / a, railX = -Vh / 2 + 0.8, F = 0.16; // F = frame thickness
+    return { kind, a, vh: Vh, vw: W, x0: railX + 0.84, x1: Vh / 2 - F - 0.14, z0: -W / 2 + F + 0.07, z1: W / 2 - F - 0.07, rc: new THREE.Vector3(railX, 0, 0), ax: new THREE.Vector3(0, 0, 1), sp: 0.98, rl: 5.1 };
+  }
+  const tc = () => ({ x: (tray.x0 + tray.x1) / 2, z: (tray.z0 + tray.z1) / 2 });
+  const slotPos = j => tray.rc.clone().addScaledVector(tray.ax, (j - 2) * tray.sp).setY(HS + 0.08);
+  const onRail = v => tray.kind === 'wide' ? v.z > tray.z1 : v.x < tray.x0;
+  const unholdPos = i => tray.kind === 'wide' ? new THREE.Vector3((i - 2) * 1.4, HS + 0.02, tray.z1 - 0.8) : new THREE.Vector3(tray.x0 + 0.8, HS + 0.02, (i - 2) * 0.9);
+  const restPos = i => tray.kind === 'wide' ? new THREE.Vector3((i - 2) * 1.5, HS, -0.3 + (i % 2) * 0.6) : new THREE.Vector3(tc().x + (i - 2) * 1.2, HS, ((i % 2) - 0.5) * 1.2);
+  const byValue = (a, b) => state.dice[a].v - state.dice[b].v || a - b;
+  const heldOrder = () => [0,1,2,3,4].filter(i => state.dice[i].held).sort(byValue);
+  const readoutOrder = () => state.rolled && !rolling ? [0,1,2,3,4].sort(byValue) : [0,1,2,3,4];
+  function railLayout() {
+    heldOrder().forEach((i, j) => {
+      const b = bodies[i], to = slotPos(j);
+      if (anims[i] && anims[i].to.distanceTo(to) < 0.01) return;
+      if (!anims[i] && Math.hypot(b.position.x - to.x, b.position.z - to.z) < 0.02) return;
+      tweenTo(i, to, faceUpQuat(state.dice[i].v, 0), 380);
+    });
+  }
+  function buildTray(t) {
+    tray = t;
+    const { x0, x1, z0, z1 } = t, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (trayGroup) scene.remove(trayGroup);
+    wallBodies.forEach(b => world.removeBody(b));
+    trayGroup = new THREE.Group(); scene.add(trayGroup);
+    const w = x1 - x0, d = z1 - z0;
+    if (trayMats.felt.map) trayMats.felt.map.dispose();
+    trayMats.felt.map = feltMatTexture(w + 0.12, d + 0.12); trayMats.felt.needsUpdate = true;
+    const felt = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, d + 0.12), trayMats.felt); // tucks under the frame: no seam
+    felt.rotation.x = -Math.PI / 2; felt.position.set(cx, 0, cz); felt.receiveShadow = true; trayGroup.add(felt);
+    // one-piece frame with rounded corners (the physics walls are separate, invisible and full height)
+    const T = 0.16, H = 0.3, RI = 0.1;
+    const ring = (ow, od, orad, iw, id, irad) => { const sh = rrShape(ow, od, orad); sh.holes.push(rrShape(iw, id, irad)); return sh; };
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + 2 * T, d + 2 * T, RI + T, w, d, RI),
+      { depth: H, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 12 }), trayMats.wood);
+    frame.rotation.x = -Math.PI / 2; frame.position.set(cx, 0, cz); frame.receiveShadow = true; trayGroup.add(frame); // no shadow onto the felt
+    const inlay = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + T * 1.3, d + T * 1.3, RI + T * .65, w + T * .7, d + T * .7, RI + T * .35),
+      { depth: 0.012, bevelEnabled: false, curveSegments: 12 }), trayMats.brass);
+    inlay.rotation.x = -Math.PI / 2; inlay.position.set(cx, H + 0.022, cz); trayGroup.add(inlay);
+    const wide = t.kind === 'wide', RW = wide ? 1.3 : 1.12, RL = wide ? t.rl : t.rl + 0.1;
+    if (!wide) { // phones: walnut everywhere outside the felt, so the play area is one wooden board
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(t.vh + 2, t.vw + 2), trayMats.wood);
+      board.rotation.x = -Math.PI / 2; board.position.set(0, -0.004, 0); board.receiveShadow = true; trayGroup.add(board);
+    }
+    if (!wide) { // phones: the shelf fills everything below the frame, edge to edge
+      const top = x0 - T + 0.03, bot = -t.vh / 2 - 0.4;
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(top - bot, 0.08, t.vw + 0.8), trayMats.rail);
+      shelf.position.set((top + bot) / 2, 0.04, 0); shelf.receiveShadow = true; trayGroup.add(shelf);
+    } else {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(RL, 0.08, RW), trayMats.rail);
+    rail.position.set(t.rc.x, 0.04, t.rc.z); rail.receiveShadow = true; trayGroup.add(rail);
+    }
+    if (wide) [-1, 1].forEach(side => { // thin brass trim along both long edges of the shelf
+      const trim = new THREE.Mesh(wide ? new THREE.BoxGeometry(RL, 0.03, 0.035) : new THREE.BoxGeometry(0.035, 0.03, RL), trayMats.brass);
+      trim.position.set(t.rc.x + (wide ? 0 : side * (RW / 2 - 0.02)), 0.095, t.rc.z + (wide ? side * (RW / 2 - 0.02) : 0));
+      trayGroup.add(trim);
+    });
+    rings.forEach((r, j) => { const p = slotPos(j); r.position.set(p.x, 0, p.z); });
+    const plane = (pos, axis, ang) => {
+      const b = new CANNON.Body({ mass: 0, material: trayMats.wallPM, shape: new CANNON.Plane() });
+      b.position.set(pos[0], pos[1], pos[2]);
+      if (axis) b.quaternion.setFromAxisAngle(new CANNON.Vec3(axis[0], axis[1], axis[2]), ang);
+      b.isWall = true; world.addBody(b); return b;
+    };
+    wallBodies = [
+      plane([x0, 0, 0], [0, 1, 0], Math.PI / 2),
+      plane([x1, 0, 0], [0, 1, 0], -Math.PI / 2),
+      plane([0, 0, z0], null, 0),
+      plane([0, 0, z1], [0, 1, 0], Math.PI),
+    ];
+  }
+  let lastFit = '';
+  function fit() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h || w + 'x' + h === lastFit) return; // nothing changed: don't touch the canvas
+    lastFit = w + 'x' + h;
+    renderer.setSize(w, h, false);
+    const a = w / h;
+    camera.aspect = a;
+    portrait = a < 0.85;
+    const want = portrait ? trayFor('tall', a) : trayFor('wide');
+    if (!tray || want.kind !== tray.kind || (portrait && Math.abs(tray.a - a) > 0.005)) {
+      if (rolling) trayPending = want;
+      else { const first = !tray; buildTray(want); if (state) first ? placeAtRest() : keepDiceInside(); }
+    }
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    let dist;
+    if (portrait) {
+      // straight down; screen-up is +x, screen-right is +z
+      const ta = tray && tray.kind === 'tall' ? tray.a : a; // frame the tray as built, so its edges and the hold row stay in view
+      dist = Math.max(2.7 / (t * a), 2.7 / (t * ta));
+      camera.up.set(1, 0, 0);
+      camera.position.set(0, dist, 0.001);
+      camera.lookAt(0, 0, 0);
+    } else {
+      const k = Math.max(1, 1.22 / a);
+      const target = new THREE.Vector3(0, 0, 0.45);
+      camera.up.set(0, 1, 0);
+      camera.position.set(0, 13.2 * k, 8.4 * k).add(new THREE.Vector3(0, 0, 0.45 * (1 - k)));
+      camera.lookAt(target);
+      dist = camera.position.distanceTo(target);
+    }
+    scene.fog.near = dist + 8; scene.fog.far = dist + 26;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera); // redraw now, so a resized canvas never shows a blank frame
+  }
+  function onHit(i, e) {
+    const b = bodies[i];
+    if (b.type !== CANNON.Body.DYNAMIC) return;
+    let v = 0;
+    try { v = Math.abs(e.contact.getImpactVelocityAlongNormal()); } catch (_) { return; }
+    if (v < 1.4) return;
+    const now = performance.now();
+    if (now - lastHit[i] < 45) return;
+    lastHit[i] = now;
+    const dieDie = e.body && !e.body.isWall;
+    const kind = dieDie ? 'die' : e.body && e.body.material && e.body.material.name === 'floor' ? 'felt' : 'wood';
+    const level = Math.pow(Math.min(1, (v - 1.2) / 9), 0.8) * (kind === 'die' ? 0.9 : kind === 'felt' ? 0.7 : 0.75);
+    const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, tray.x1 - tray.x0) : 0;
+    hitSound(kind, level, pan); // silent for the moment until the recordings have loaded
+  }
+
+  /* ---- body helpers ---- */
+  function setKinematic(b) { b.type = CANNON.Body.KINEMATIC; b.mass = 0; b.updateMassProperties(); b.velocity.set(0,0,0); b.angularVelocity.set(0,0,0); }
+  function setDynamic(b) { b.type = CANNON.Body.DYNAMIC; b.mass = 1; b.updateMassProperties(); b.wakeUp(); }
+  function faceUpQuat(v, yaw) {
+    const k = FACE_VALS.indexOf(v);
+    const base = new THREE.Quaternion().setFromUnitVectors(FACE_N[k], UP);
+    return new THREE.Quaternion().setFromAxisAngle(UP, yaw).multiply(base);
+  }
+  function topFace(i) {
+    const q = new THREE.Quaternion(bodies[i].quaternion.x, bodies[i].quaternion.y, bodies[i].quaternion.z, bodies[i].quaternion.w);
+    let bestY = -2, v = 1;
+    let top = null;
+    FACE_N.forEach((n, k) => { const w = n.clone().applyQuaternion(q); if (w.y > bestY) { bestY = w.y; v = FACE_VALS[k]; top = w; } });
+    return { v, align: bestY, n: top };
+  }
+  function tweenTo(i, pos, quat, dur, done) {
+    const b = bodies[i];
+    setKinematic(b);
+    anims[i] = {
+      from: new THREE.Vector3(b.position.x, b.position.y, b.position.z), to: pos,
+      qf: new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w), qt: quat,
+      t0: performance.now(), dur: reduce ? 1 : dur, done,
+    };
+  }
+  function stepTweens(t) {
+    anims.forEach((a, i) => {
+      if (!a) return;
+      const k = Math.min(1, (t - a.t0) / a.dur), e = 1 - Math.pow(1 - k, 3);
+      const b = bodies[i];
+      const p = a.from.clone().lerp(a.to, e);
+      p.y += Math.sin(Math.PI * k) * (onRail(a.from) && onRail(a.to) ? 0.45 : 1.1);
+      b.position.set(p.x, p.y, p.z);
+      const q = a.qf.clone().slerp(a.qt, e);
+      b.quaternion.set(q.x, q.y, q.z, q.w);
+      if (k >= 1) { anims[i] = null; a.done && a.done(); }
+    });
+  }
+  // after a tray resize: leave dice where they lie, just nudge any that fall outside the new walls
+  function keepDiceInside() {
+    const m = HS + 0.05, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    state.dice.forEach((d, i) => {
+      if (d.held || anims[i]) return;
+      const p = bodies[i].position;
+      p.x = cl(p.x, tray.x0 + m, tray.x1 - m); p.z = cl(p.z, tray.z0 + m, tray.z1 - m);
+    });
+    heldOrder().forEach((i, j) => { anims[i] = null; const p = slotPos(j); bodies[i].position.set(p.x, p.y, p.z); });
+  }
+  function placeAtRest() {
+    state.dice.forEach((d, i) => {
+      const b = bodies[i];
+      anims[i] = null;
+      const q = faceUpQuat(d.v, (Math.random() - .5) * 0.6);
+      if (d.held) { setKinematic(b); b.position.copy(slotPos(heldOrder().indexOf(i))); }
+      else { setDynamic(b); b.position.copy(restPos(i)); }
+      b.quaternion.set(q.x, q.y, q.z, q.w);
+      b.velocity.set(0,0,0); b.angularVelocity.set(0,0,0);
+    });
+    flying = false;
+  }
+
+  /* ---- pointer: pick, grab, throw ---- */
+  function ndcOf(e) {
+    const r = stage.getBoundingClientRect();
+    return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  }
+  function planePoint(ndc, y) {
+    raycaster.setFromCamera(ndc, camera);
+    const out = new THREE.Vector3();
+    return raycaster.ray.intersectPlane(new THREE.Plane(UP, -y), out) ? out : null;
+  }
+  const canThrow = () => !state.over && !rolling && state.rollsLeft > 0 && state.dice.some(d => !d.held) && !anyOpen();
+  const canHold = () => !state.over && !rolling && state.rolled; // also after the last throw, so players can line dice up while deciding
+  function onDown(e) {
+    if (anyOpen()) return;
+    audio();
+    const ndc = ndcOf(e);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(meshes)[0];
+    downInfo = { x: e.clientX, y: e.clientY, die: hit ? hit.object.userData.i : -1 };
+  }
+  function onMove(e) {
+    if (!has3D || !raycaster) return;
+    raycaster.setFromCamera(ndcOf(e), camera);
+    const over = canHold() && raycaster.intersectObjects(meshes).length > 0;
+    stage.style.cursor = over ? 'pointer' : '';
+  }
+  function onUp(e) {
+    if (downInfo && downInfo.die >= 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 10) toggleHold(downInfo.die);
+    downInfo = null;
+  }
+  function release() {
+    const tall = tray.kind === 'tall';
+    const along = 15 + Math.random() * 6, across = (Math.random() - .5) * (tall ? 7 : 12);
+    const vx = tall ? along : across, vz = tall ? across : -along;
+    const free = [];
+    state.dice.forEach((d, i) => {
+      if (d.held) return;
+      free.push(i);
+      const b = bodies[i];
+      setDynamic(b);
+      b.velocity.set(vx + (Math.random() - .5) * 4, 1 + Math.random() * 2.5, vz + (Math.random() - .5) * 4);
+      b.angularVelocity.set((Math.random() - .5) * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 40);
+    });
+    state.rollsLeft--; state.rolled = false; state.last = null; state.note = '';
+    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0;
+    render();
+    sync();
+  }
+  function quickThrow() {
+    if (!canThrow()) return;
+    audio();
+    const free = state.dice.map((d, i) => d.held ? -1 : i).filter(i => i >= 0);
+    free.forEach((i, k) => {
+      anims[i] = null;
+      const b = bodies[i]; setKinematic(b);
+      const off = (k - (free.length - 1) / 2) * 0.85;
+      if (tray.kind === 'tall') b.position.set(tray.x0 + 1.2, GY, off);
+      else b.position.set(off * 1.15, GY, tray.z1 - 1.2);
+    });
+    release();
+  }
+  // A real die can't rest propped on an edge or sit on another die. When one nearly stops like that,
+  // let it fall the way gravity would: tip it about its lowest edge onto the nearest face, or slide it off.
+  function settleHelp(free) {
+    free.forEach(i => {
+      const b = bodies[i], v = b.velocity.length(), w = b.angularVelocity.length();
+      if (v > 0.7 || w > 2) return;
+      const f = topFace(i);
+      if (f.align < 0.985) {
+        const axis = f.n.clone().cross(UP).normalize();
+        const k = 2.5 + 4 * (1 - f.align);
+        b.wakeUp();
+        b.angularVelocity.set(axis.x * k, axis.y * k, axis.z * k);
+      }
+      if (b.position.y > HS * 1.6 && v < 0.4) {
+        const dx = b.position.x - tc().x, dz = b.position.z - tc().z, d = Math.hypot(dx, dz) || 1;
+        b.wakeUp(); b.velocity.set(-dx / d * 2.2 + (Math.random() - .5), 0.6, -dz / d * 2.2 + (Math.random() - .5));
+      }
+    });
+  }
+  function checkSettle(t) {
+    const free = state.dice.map((d, i) => d.held ? -1 : i).filter(i => i >= 0);
+    if (t - flyT0 > 500) settleHelp(free);
+    const moving = free.some(i => bodies[i].velocity.length() > 0.1 || bodies[i].angularVelocity.length() > 0.2);
+    calm = moving ? 0 : calm + 1;
+    if (calm < 16 && t - flyT0 < 9000) return;
+    const faces = free.map(i => ({ i, ...topFace(i) }));
+    const cocked = faces.filter(f => f.align < 0.94);
+    if (cocked.length && nudges < 6) { nudges++; calm = 0; return; } // settleHelp is still tipping them flat
+    faces.forEach(f => { state.dice[f.i].v = f.v; });
+    flying = false;
+    settled();
+  }
+
+  /* ================= game flow ================= */
+  function settled() {
+    rolling = false; state.rolled = true;
+    if (trayPending && renderer) { buildTray(trayPending); trayPending = null; keepDiceInside(); lastFit = ''; fit(); }
+    if (Math.max(...counts(vals())) === 5) {
+      const p = state.players[state.cur];
+      flash(p.scores.five === 50 ? 'Yahtzee again! +100' : 'Yahtzee!');
+      confetti(); chime(true);
+    }
+    render();
+    if (online() && myTurn()) { sendDice(); sync(); }
+    settleWaiters.splice(0).forEach(f => f());
+  }
+  function flatThrow() { // fallback when WebGL is unavailable
+    if (state.over || rolling || state.rollsLeft <= 0 || state.dice.every(d => d.held)) return;
+    state.dice.forEach(d => { if (!d.held) d.v = rnd6(); });
+    state.rollsLeft--; [0, 1, 2].forEach(k => hitSound(k ? 'die' : 'felt', .5, (Math.random() - .5) * .6, k * .07));
+    settled();
+  }
+  function doThrow(fromBot) {
+    if (state.over && !fromBot) { startGame(state.mode); return; } // button reads "Play again" after a game
+    if (locked() && !fromBot) return;
+    has3D ? quickThrow() : flatThrow();
+  }
+
+  function toggleHold(i, fromBot) {
+    if (!canHold() || (locked() && !fromBot)) return;
+    const d = state.dice[i];
+    d.held = !d.held;
+    hitSound('wood', .35);
+    if (has3D) {
+      if (!d.held) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+      railLayout();
+    }
+    render();
+    sync();
+  }
+  function commit(id, fromBot) {
+    if (rolling || state.over || !state.rolled || (locked() && !fromBot)) return;
+    const p = state.players[state.cur], L = legal(p, vals());
+    if (!(id in L.scores)) return;
+    p.scores[id] = L.scores[id];
+    if (L.joker && L.bonus) p.fiveBonus += 100;
+    state.last = { p: state.cur, id };
+    const label = CATS.find(c => c.id === id).label;
+    p.lastNote = `+${p.scores[id]} ${label}`;
+    state.note = p.bot ? `CPU scored ${p.scores[id]} in ${label}.` : online() ? { p: state.cur, s: p.scores[id], label } : '';
+    chime(false);
+    state.dice.forEach((d, i) => {
+      if (d.held && has3D) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 420, () => setDynamic(bodies[i]));
+      d.held = false;
+    });
+    state.rollsLeft = 3; state.rolled = false; hintIdx = [];
+    state.cur++;
+    if (state.cur >= state.players.length) { state.cur = 0; state.round++; }
+    if (state.round > 13) { state.over = true; state.round = 13; finish(); }
+    else if (state.players.length > 1) flash(state.players[state.cur].bot ? "Computer's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
+    render();
+    sync();
+    if (isBot()) setTimeout(botTurn, 1100);
+  }
+  function finish() {
+    const ranked = state.players.map((p, i) => ({ name: nameOf(i), i, bot: p.bot, t: totals(p).total })).sort((a, b) => b.t - a.t);
+    const top = ranked[0].t;
+    const humanTop = online() ? totals(state.players[net.me]).total : Math.max(...ranked.filter(r => !r.bot).map(r => r.t));
+    const newBest = best === null || humanTop > best;
+    if (newBest) { best = humanTop; store.set('pips-best', best); }
+    recordGame();
+    let html;
+    if (state.players.length === 1) {
+      html = `<div class="big">${top}</div><p>${newBest ? 'A new personal best.' : 'Your best is ' + best + '.'} ${top >= 300 ? 'That is an exceptional game.' : top >= 250 ? 'A strong game.' : top >= 200 ? 'A solid game.' : 'A typical game lands a little over 200.'}</p>`;
+    } else {
+      const tie = ranked.filter(r => r.t === top).length > 1;
+      const head = tie ? 'A tie at the top.' : online() ? (ranked[0].i === net.me ? 'You win!' : 'Your opponent wins this one.') : state.mode === 'bot' ? (ranked[0].bot ? 'The computer wins this one.' : 'You beat the computer!') : ranked[0].name + ' wins.';
+      html = `<p>${head}${newBest ? ' New best score on this device.' : ''}</p>
+        <ul class="results">${ranked.map(r => `<li class="${r.t === top ? 'win' : ''}"><span>${r.name}</span><b>${r.t}</b></li>`).join('')}</ul>`;
+    }
+    $('overBody').innerHTML = html;
+    setTimeout(() => { $('over').hidden = false; confetti(); chime(true); kbFocus($('overAgain')); }, 600);
+  }
+
+  /* ================= stats ================= */
+  // Kept on this device only. Counts games vs the computer, online games and solo games (pass-and-play
+  // games have no single "you", so they are left out).
+  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [] });
+  function loadStats() {
+    const s = Object.assign(freshStats(), store.get('pips-stats', {}));
+    s.cpu = Object.assign(freshStats().cpu, s.cpu); s.online = Object.assign(freshStats().online, s.online);
+    return s;
+  }
+  let stats = loadStats();
+  function recordGame() {
+    if (!['bot', '1', 'online'].includes(state.mode)) return;
+    if (state.id && store.get('pips-recorded', null) === state.id) return; // never count one game twice
+    const me = online() ? net.me : 0, p = state.players[me], t = totals(p);
+    const opp = state.players.length > 1 ? totals(state.players[1 - me]).total : null;
+    const r = opp === null ? 's' : t.total > opp ? 'w' : t.total < opp ? 'l' : 't';
+    stats.games++; stats.sum += t.total;
+    stats.high = stats.high === null ? t.total : Math.max(stats.high, t.total);
+    if (t.bonus) stats.bonus++;
+    stats.fives += (p.scores.five === 50 ? 1 : 0) + p.fiveBonus / 100;
+    if (state.mode === 'bot') {
+      const c = stats.cpu; c[r]++;
+      c.streak = r === 'w' ? c.streak + 1 : 0; c.bestStreak = Math.max(c.bestStreak, c.streak);
+    } else if (state.mode === 'online') stats.online[r]++;
+    stats.recent.unshift({ d: Date.now(), m: state.mode, s: t.total, o: opp, r });
+    stats.recent = stats.recent.slice(0, 10);
+    store.set('pips-stats', stats); store.set('pips-recorded', state.id);
+  }
+  function renderStats() {
+    const s = stats, c = s.cpu, o = s.online;
+    if (!s.games) { $('statsBody').innerHTML = '<p class="statsEmpty">No finished games yet. Your stats start counting after your first game against the computer, online, or solo.</p>'; return; }
+    const cpuN = c.w + c.l + c.t, onN = o.w + o.l + o.t, pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '\u2014';
+    const rec = (x) => x.w + '\u2013' + x.l + (x.t ? '\u2013' + x.t : '');
+    const day = d => { const t = new Date(d), now = new Date(); return t.toDateString() === now.toDateString() ? 'today' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+    const who = { bot: 'vs CPU', online: 'Online', '1': 'Solo' };
+    const tag = { w: 'W', l: 'L', t: 'T', s: '\u2022' };
+    $('statsBody').innerHTML = `
+      <div class="tiles">
+        <div class="tile"><b>${cpuN ? rec(c) : '\u2014'}</b><span>vs CPU</span><small>${cpuN ? pct(c.w, cpuN) + ' won' : 'no games'}</small></div>
+        <div class="tile"><b>${Math.round(s.sum / s.games)}</b><span>Average</span><small>${s.games} game${s.games === 1 ? '' : 's'}</small></div>
+        <div class="tile"><b>${s.high}</b><span>Best</span><small>high score</small></div>
+      </div>
+      <ul class="facts">
+        <li><span>Win streak vs CPU</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>
+        <li><span>Online record</span><b>${onN ? rec(o) : '\u2014'}</b></li>
+        <li><span>Upper bonus earned</span><b>${s.bonus} of ${s.games} \u00b7 ${pct(s.bonus, s.games)}</b></li>
+        <li><span>Yahtzees scored</span><b>${s.fives}</b></li>
+      </ul>
+      <p class="stats-h">Recent games</p>
+      <ul class="recent">${s.recent.map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>`;
+  }
+  function openStats() {
+    renderStats();
+    $('statsReset').classList.remove('armed'); $('statsReset').textContent = 'Reset'; $('statsReset').hidden = !stats.games;
+    $('stats').hidden = false; kbFocus($('statsClose'));
+  }
+
+  /* ================= computer player ================= */
+  const EXPECT = { ones: 2.1, twos: 5.3, threes: 8.6, fours: 12.2, fives: 15.7, sixes: 19.2, three: 15, four: 9, full: 17, small: 22, large: 15, five: 10, chance: 22 };
+  function catValue(p, id, s) {
+    const roundsLeft = CATS.filter(c => p.scores[c.id] === null).length;
+    let v = s - EXPECT[id] * 0.7;
+    const cat = CATS.find(c => c.id === id);
+    if (cat.n && totals(p).upper < 63) v += (s - 3 * cat.n) * 0.55;
+    if (id === 'chance' && roundsLeft > 3) v -= 4;
+    if (id === 'five' && s === 0 && roundsLeft > 3) v -= 8;
+    return v;
+  }
+  function bestChoice(p, v) {
+    const L = legal(p, v);
+    let bestId = null, bv = -Infinity;
+    for (const id in L.scores) { const x = catValue(p, id, L.scores[id]); if (x > bv) { bv = x; bestId = id; } }
+    return { id: bestId, value: bv + (L.joker && L.bonus ? 100 : 0) };
+  }
+  function chooseHold(p, v) {
+    const seen = {}; let best = { mask: 31, val: bestChoice(p, v).value };
+    for (let mask = 0; mask < 31; mask++) {
+      const kept = [0,1,2,3,4].filter(i => mask >> i & 1);
+      const key = kept.map(i => v[i]).sort().join();
+      if (key in seen) continue;
+      let tot = 0; const N = 140;
+      for (let s = 0; s < N; s++) {
+        const hand = v.map((x, i) => (mask >> i & 1) ? x : rnd6());
+        tot += bestChoice(p, hand).value;
+      }
+      seen[key] = tot / N;
+      if (seen[key] > best.val + 0.4) best = { mask, val: seen[key] };
+    }
+    return best.mask;
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // The computer plays at a pace you can follow: it says what it rolled and what it's keeping,
+  // moves held dice one at a time, and lights up the box it picks before scoring.
+  let botPick = null;
+  const faceList = idx => idx.map(i => state.dice[i].v).sort((a, b) => a - b).join(' ');
+  async function botTurn() {
+    if (!isBot() || botActing) return;
+    const g = gameId, p = state.players[state.cur];
+    botActing = true; botPick = null; botMsg = '<strong>CPU throw 1 of 3</strong>\u2026'; render();
+    await sleep(600);
+    while (true) {
+      if (state.rollsLeft === 0) break;
+      while (anyOpen()) { await sleep(300); if (g !== gameId) return; }
+      if (g !== gameId) return;
+      const n = 3 - state.rollsLeft + 1;
+      botMsg = `<strong>CPU throw ${n} of 3</strong>\u2026`;
+      const w = new Promise(r => settleWaiters.push(r));
+      doThrow(true);
+      await w; if (g !== gameId) return;
+      render();
+      await sleep(1500); if (g !== gameId) return;
+      if (state.rollsLeft === 0) break;
+      const mask = chooseHold(p, vals());
+      if (mask === 31) { await sleep(600); break; }
+
+      for (let i = 0; i < 5; i++) {
+        if (!!(mask >> i & 1) !== state.dice[i].held) { toggleHold(i, true); await sleep(450); if (g !== gameId) return; }
+      }
+      await sleep(900); if (g !== gameId) return;
+    }
+    const { id } = bestChoice(p, vals());
+    const pts = legal(p, vals()).scores[id];
+    botPick = id;
+    botMsg = `<strong>CPU scores ${pts}</strong> in ${CATS.find(c => c.id === id).label}.`;
+    render(); setHint(id);
+    const row = document.querySelector(`tr[data-cat="${id}"]`);
+    if (row && matchMedia('(max-width: 880px)').matches) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    await sleep(1000); if (g !== gameId) return;
+    botActing = false; botPick = null;
+    commit(id, true);
+  }
+
+  /* ================= render ================= */
+  const pipCells = (n, tag) => [1,2,3,4,5,6,7,8,9].map(k => PIPS[n].includes(k) ? `<${tag}></${tag}>` : '<span></span>').join('');
+  // keep the game in progress on this device, so closing the app doesn't lose it
+  // (online games aren't saved: the connection to the other phone can't be restored from storage)
+  function saveGame() { if (state && !rolling && state.mode !== 'online') store.set('pips-save', state); }
+  function render() {
+    saveGame();
+    const p = state.players[state.cur], multi = state.players.length > 1;
+    $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>Computer</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
+    $('round').textContent = state.round;
+    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : state.players.length + ' players';
+    $('modeBtn').title = 'Change mode (starts a new game)';
+    const tots = state.players.map(pl => totals(pl).total), lead = Math.max(...tots);
+    $('board').hidden = !multi;
+    const seat = i => {
+      const pl = state.players[i], on = i === state.cur && !state.over;
+      const name = nameOf(i);
+      const label = !on ? name : pl.bot || (online() && i !== net.me) ? name + ' \u00b7 throwing' : name === 'You' ? 'Your turn' : name + '\u2019s turn';
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av">${tagOf(i)}</span><span class="nm"><span>${label}</span><small>${pl.lastNote || '&nbsp;'}</small></span><b>${tots[i]}</b></div>`;
+    };
+    const meIdx = online() ? net.me : 0;
+    $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
+    $('seatTop').hidden = !multi;
+    $('seatBottom').innerHTML = seat(meIdx);
+    $('board').innerHTML = state.players.map((pl, i) => {
+      const on = i === state.cur && !state.over;
+      return `<div class="chip ${on ? 'cur' : ''} ${tots[i] === lead && lead > 0 ? 'lead' : ''}"><div><span>${nameOf(i)}${on ? ' \u00b7 throwing' : ''}</span><small>${pl.lastNote || ''}</small></div><b>${tots[i]}</b></div>`;
+    }).join('');
+    $('best').textContent = best === null ? '\u2014' : best;
+    $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+    $('soundBtn').setAttribute('aria-pressed', String(!muted));
+    [...$('lights').querySelectorAll('i')].forEach((el, k) => el.classList.toggle('on', k < state.rollsLeft));
+    $('lights').setAttribute('aria-label', state.rollsLeft + ' throws left');
+
+    const rb = $('rollBtn');
+    rb.disabled = !state.over && (rolling || state.rollsLeft === 0 || locked());
+    rb.textContent = state.over ? 'Play again' : p.bot ? 'CPU\u2019s turn' : remoteTurn() ? (net.connected ? 'Their turn' : 'Waiting\u2026') : rolling ? 'Rolling\u2026' : state.rollsLeft === 0 ? 'Pick a box' : state.rolled ? 'Throw again' : 'Throw';
+
+    const showVals = state.rolled && !rolling;
+    $('readout').innerHTML = readoutOrder().map(i => [state.dice[i], i]).map(([d, i]) =>
+      `<button class="rd ${d.v === 1 ? 'one' : ''} ${d.held ? 'held' : ''} ${showVals ? '' : (d.held ? '' : 'blank')} ${hintIdx.includes(i) ? 'hint' : ''}" data-i="${i}" ${canHold() && !locked() ? '' : 'disabled'} aria-pressed="${d.held}" aria-label="Die ${i + 1}: ${d.v}${d.held ? ', held' : ''}">${pipCells(d.v, 'i')}</button>`).join('');
+    applyHints();
+
+    const v = vals(), showPot = state.rolled && !rolling && !state.over;
+    const L = showPot ? legal(p, v) : null;
+    let m;
+    if (state.over) m = '<strong>Final scores.</strong> Tap Play again for a rematch.';
+    else if (p.bot) m = botMsg || 'CPU\u2019s turn';
+    else if (online() && !net.connected) m = net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for your opponent to join\u2026' : 'Connection lost. Waiting for them to reconnect\u2026';
+    else if (remoteTurn()) m = rolling ? 'Your opponent is throwing\u2026' : !state.rolled ? (noteText() ? `<strong>${noteText()}</strong>` : 'Waiting for your opponent to throw\u2026') : 'Your opponent is deciding\u2026';
+    else if (rolling) m = 'Rolling\u2026';
+    else if (!state.rolled && noteText()) m = `<strong>${noteText()}</strong> Your turn.`;
+    else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start. Three throws a turn.' : 'Your turn: throw.';
+    else if (L && L.joker) m = `<strong>Joker!</strong> ${L.bonus ? '+100 bonus. ' : ''}Pick a highlighted box.`;
+    else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box, or tap dice to sort them.';
+    else m = `Tap dice to hold, then throw or pick a box. <strong>${state.rollsLeft}</strong> left.`;
+    $('msg').innerHTML = `<span>${m}</span>`;
+
+    // player names sit on the "Upper" line (no separate header row)
+    const names = state.players.map((pl, i) => `<td class="p ${i === state.cur && !state.over ? 'cur' : ''}">${shortOf(i)}</td>`).join('');
+    const cell = (id, i) => {
+      const pl = state.players[i], val = pl.scores[id], isCur = i === state.cur && !state.over;
+      const cls = 'v' + (isCur ? ' cur' : '');
+      if (val !== null) {
+        const fresh = state.last && state.last.p === i && state.last.id === id;
+        return `<td class="${cls}"><span class="${fresh ? 'fresh' : ''} ${val === 0 ? 'zero' : ''}">${val}</span></td>`;
+      }
+      if (isCur && L) {
+        if (id in L.scores) { const s = L.scores[id]; return `<td class="${cls}"><button class="pot ${s === 0 ? 'z' : ''}" ${locked() ? 'disabled' : ''} data-cat="${id}" aria-label="Score ${s} in ${CATS.find(c => c.id === id).label}">${s}</button></td>`; }
+        return `<td class="${cls}"><span class="lock" title="Joker rules">\u00b7</span></td>`;
+      }
+      return `<td class="${cls}"></td>`;
+    };
+    const row = c => {
+      const live = L && (c.id in L.scores);
+      const icon = c.n ? `<span class="mini">${pipCells(c.n, 'i')}</span>` : `<span class="glyph">${c.g}</span>`;
+      return `<tr class="cat ${live ? 'live' : ''} ${botPick === c.id && p.bot ? 'pick' : ''}" data-cat="${c.id}"><td><span class="lab">${icon}<b><span class="l">${c.label}</span><span class="s">${c.s || c.label}</span></b><small>${c.note}</small></span></td>${state.players.map((_, i) => cell(c.id, i)).join('')}</tr>`;
+    };
+    const T = state.players.map(totals), cols = 1 + state.players.length;
+    $('sheet').innerHTML = `<tbody>
+      <tr class="sec first"><td>Upper<span>bonus at 63</span></td>${names}</tr>
+      ${CATS.filter(c => c.n).map(row).join('')}
+      <tr class="sub"><td>Subtotal</td>${T.map(t => `<td class="v">${t.upper}<span class="bar ${t.upper >= 63 ? 'done' : ''}"><i style="width:${Math.min(100, t.upper / 63 * 100)}%"></i></span></td>`).join('')}</tr>
+      <tr class="sub"><td>Bonus +35</td>${T.map(t => `<td class="v ${t.bonus ? 'got' : ''}">${t.bonus ? '+35' : '\u2014'}</td>`).join('')}</tr>
+      <tr class="sec"><td colspan="${cols}">Lower</td></tr>
+      ${CATS.filter(c => !c.n).map(row).join('')}
+      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Yahtzee +100</td>${state.players.map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
+      <tr class="grand"><td>Total</td>${T.map(t => `<td class="v">${t.total}</td>`).join('')}</tr>
+    </tbody>`;
+  }
+    function applyHints() {
+    [...$('readout').children].forEach(el => el.classList.toggle('hint', hintIdx.includes(+el.dataset.i)));
+    if (has3D) meshes.forEach((m, i) => {
+      m.material.forEach(mt => mt.emissiveIntensity = hintIdx.includes(i) ? 0.45 : 0);
+    });
+    if (has3D) { const n = heldOrder().length; rings.forEach((r, j) => { r.userData.edge.material.opacity = j < n ? 1 : 0.3; r.userData.glow.material.opacity = j < n ? 0.85 : 0; }); }
+  }
+  function setHint(id) {
+    hintIdx = id && state.rolled && !rolling ? contrib(id, vals()) : [];
+    applyHints();
+  }
+
+  /* ================= banner + confetti ================= */
+  let bannerT;
+  function flash(text) {
+    const b = $('banner');
+    b.textContent = text;
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 2300);
+  }
+  const fx = $('fx'), ctx = fx.getContext('2d');
+  let parts = [], raf = 0;
+  function confetti() {
+    if (reduce) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const cols = ['#dcab55', '#f2e9d8', '#f0c674', '#b3362b', '#ebe5d8'];
+    for (let i = 0; i < 140; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 9;
+      parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 6, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: 5 + Math.random() * 6, c: cols[i % cols.length], life: 1, sq: Math.random() < .5 });
+    }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  function step() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts.forEach(p => {
+      p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .009;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.sq) { ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); ctx.fillStyle = '#1b1e26'; ctx.beginPath(); ctx.arc(0, 0, p.s / 6, 0, 6.28); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(0, 0, p.s / 2.4, 0, 6.28); ctx.fill(); }
+      ctx.restore();
+    });
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    raf = parts.length ? requestAnimationFrame(step) : 0;
+    if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+  }
+
+  /* ================= wiring ================= */
+  // Move focus into a dialog only for keyboard users. On iPhone Home Screen apps, a script focusing
+  // a button can make iOS shrink the page, which left an empty strip at the bottom.
+  let usingKeys = false;
+  addEventListener('keydown', () => { usingKeys = true; }, true);
+  addEventListener('pointerdown', () => { usingKeys = false; }, true);
+  function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
+  const anyOpen = () => !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  $('rollBtn').addEventListener('click', () => doThrow());
+  $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
+  $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
+  $('readout').addEventListener('mouseleave', applyHints);
+  $('sheet').addEventListener('click', e => { const b = e.target.closest('.pot'); if (b) commit(b.dataset.cat); });
+  $('sheet').addEventListener('mouseover', e => { const tr = e.target.closest('tr.live'); setHint(tr ? tr.dataset.cat : null); });
+  $('sheet').addEventListener('mouseleave', () => setHint(null));
+  $('sheet').addEventListener('focusin', e => { const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
+  $('sheet').addEventListener('focusout', () => setHint(null));
+  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) hitSound('die', .5); });
+  $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
+  $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
+  $('statsBtn').addEventListener('click', openStats);
+  $('statsClose').addEventListener('click', () => { $('stats').hidden = true; });
+  $('statsReset').addEventListener('click', () => {
+    const b = $('statsReset');
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase'; return; }
+    stats = freshStats(); store.set('pips-stats', stats); openStats();
+  });
+
+  function openSetup() {
+    pickN = state.mode; syncSeg();
+    $('setupCancel').textContent = state.over ? 'Close' : 'Keep playing';
+    $('setup').hidden = false; kbFocus($('setupGo'));
+  }
+  function syncSeg() { [...$('seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.n === String(pickN)))); }
+  $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pickN = b.dataset.n; syncSeg(); } });
+  $('newBtn').addEventListener('click', openSetup);
+  $('modeBtn').addEventListener('click', openSetup);
+  $('setupCancel').addEventListener('click', () => { $('setup').hidden = true; });
+  $('setupGo').addEventListener('click', () => {
+    $('setup').hidden = true;
+    if (pickN === 'online') { hostGame(); return; }
+    store.set('pips-mode', pickN); leaveOnline(); startGame(pickN);
+  });
+  $('overAgain').addEventListener('click', () => { $('over').hidden = true; startGame(state.mode); });
+  $('inviteCancel').addEventListener('click', () => { $('invite').hidden = true; if (!net.connected) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); } });
+  // Copy button next to the invite link. Clipboard API first; the select-and-copy fallback covers older browsers.
+  $('inviteCopy').addEventListener('click', async () => {
+    const el = $('inviteLink'), btn = $('inviteCopy');
+    let ok = false;
+    try { await navigator.clipboard.writeText(el.value); ok = true; } catch (e) {}
+    if (!ok) { try { el.focus(); el.select(); el.setSelectionRange(0, el.value.length); ok = document.execCommand('copy'); } catch (e) {} }
+    if (ok) {
+      btn.textContent = 'Copied'; btn.classList.add('done');
+      inviteStatus('Link copied. Paste it in a text to your opponent.');
+      clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1800);
+    } else { el.select(); inviteStatus('Press and hold the link above to copy it.'); }
+  });
+  $('inviteShare').addEventListener('click', async () => {
+    const url = $('inviteLink').value;
+    try { if (navigator.share) { await navigator.share({ title: 'Play Pips with me', text: 'Join my Pips dice game:', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); inviteStatus('Link copied. Paste it in a text to your opponent.'); }
+    catch (e) { $('inviteLink').select(); inviteStatus('Copy the link above and send it to your opponent.'); }
+  });
+  $('overChange').addEventListener('click', () => { $('over').hidden = true; openSetup(); });
+  $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
+  document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { ['setup', 'rules', 'stats'].forEach(id => $(id).hidden = true); return; }
+    if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
+    if (e.key === ' ' || e.key === 'r' || e.key === 'R') { e.preventDefault(); doThrow(); }
+    else if (/^[1-5]$/.test(e.key)) toggleHold(readoutOrder()[+e.key - 1]);
+  });
+
+  function startGame(mode) {
+    gameId++; botActing = false; botMsg = ''; settleWaiters = [];
+    state = newState(mode);
+    hintIdx = []; rolling = false;
+    if (renderer) placeAtRest();
+    render();
+    if (online()) { if (net.connected) { flash(myTurn() ? 'You throw first' : 'Opponent throws first'); sync(); } }
+    else if (state.mode === 'bot') flash('You throw first');
+    else if (state.players.length > 1) flash('Player 1 is up');
+  }
+
+  /* ================= online play ================= */
+  // Phones connect directly (WebRTC) using the free PeerJS service only to find each other.
+  // Whoever's turn it is runs the physics and streams the dice; both sides share one game state.
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    const add = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    return add('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js').catch(() => add('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'));
+  }
+  // How the two phones find a path to each other. STUN finds a direct route; a TURN relay carries the
+  // game when no direct route exists (common on cellular data). The relay PeerJS ships with no longer
+  // exists, so add working relay entries from a TURN provider's dashboard to RELAY.
+  const RELAY = [];
+  const ICE = {
+    iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...RELAY],
+    iceTransportPolicy: new URLSearchParams(location.search).has('relay') && RELAY.length ? 'relay' : 'all', // ?relay forces the relay, for testing
+  };
+  const peerOpts = () => ({ config: ICE, debug: 0 });
+  const SLOW_HELP = RELAY.length ? 'Still connecting\u2026 This can take a little longer on some networks.' : 'Still connecting\u2026 Some networks block direct phone-to-phone links. If it doesn\u2019t connect soon, try both phones on the same Wi-Fi.';
+  const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const newCode = () => Array.from({ length: 5 }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
+  function inviteStatus(text, err) { const el = $('inviteStatus'); el.textContent = text; el.classList.toggle('err', !!err); }
+  function send(m) { try { if (net.conn && net.connected) net.conn.send(m); } catch (e) {} }
+  function sync() { if (!online()) return; state.seq = (state.seq || 0) + 1; saveOnline(); send({ t: 'state', state, rolling }); }
+  // The online game is kept on the phone too, so closing the app (or the phone killing it in the background)
+  // doesn't lose it: reopening the app rejoins the same game room and picks up where it left off.
+  const ONLINE_KEY = 'pips-online', ONLINE_MAX_AGE = 12 * 3600e3;
+  function saveOnline() {
+    if (!online() || !net.code) return;
+    if (state.over) { store.set(ONLINE_KEY, null); return; }
+    store.set(ONLINE_KEY, { code: net.code, me: net.me, state, at: Date.now() });
+  }
+  function savedOnline() {
+    const o = store.get(ONLINE_KEY, null);
+    if (!o || !/^[A-Z0-9]{5}$/.test(o.code || '') || !(o.me === 0 || o.me === 1) || !o.state || o.state.mode !== 'online' || o.state.over || !Array.isArray(o.state.dice)) return null;
+    return Date.now() - (o.at || 0) < ONLINE_MAX_AGE ? o : null;
+  }
+  // A phone that is closed or loses Wi-Fi often vanishes without saying goodbye, so both sides send a small
+  // heartbeat and treat a quiet link as dropped. The joining phone then keeps knocking until the host is back.
+  const BEAT_MS = 2000, QUIET_MS = 8000;
+  function dropLink(why) {
+    const c = net.conn;
+    if (!c && !net.connected) return;
+    const was = net.connected;
+    net.conn = null; net.connected = false;
+    try { c && c.close(); } catch (e) {}
+    if (was) { render(); flash(why || 'Opponent disconnected'); }
+    if (net.me === 1) retryJoin();
+  }
+  setInterval(() => {
+    if (!online() || !net.connected) return;
+    if (document.visibilityState === 'visible' && performance.now() - net.lastRecv > QUIET_MS) { dropLink('Connection lost'); return; }
+    send({ t: 'ping' });
+  }, BEAT_MS);
+  // Coming back to the app: the phone may have closed the links while it was in the background.
+  function wake() {
+    if (!online() || !net.code) return;
+    net.lastRecv = performance.now(); // give a live link a moment to prove itself
+    const p = net.peer;
+    if (!p || p.destroyed) { net.me === 0 ? openRoom(net.code, true) : joinGame(net.code, state); return; }
+    if (p.disconnected) { try { p.reconnect(); } catch (e) {} }
+    if (net.me === 1 && !net.connected) retryJoin(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  addEventListener('online', wake);
+  addEventListener('pageshow', e => { if (e.persisted) wake(); });
+  function leaveOnline() {
+    clearTimeout(net.retry); net.retry = null; clearTimeout(net.hostTimer); net.hostTimer = null;
+    try { net.conn && net.conn.close(); } catch (e) {}
+    try { net.peer && net.peer.destroy(); } catch (e) {}
+    Object.assign(net, { peer: null, conn: null, connected: false, code: null, me: 0, resuming: false });
+    store.set(ONLINE_KEY, null);
+    if (location.search.includes('join=')) history.replaceState(null, '', location.pathname);
+  }
+  function wire(c, attempt = 0) {
+    net.conn = c; net.connAt = performance.now();
+    // A link that hasn't opened after a while is usually stuck finding a route: say so, and (on the
+    // joining phone) start a fresh attempt a couple of times.
+    const slow = setTimeout(() => {
+      if (net.conn !== c || c.open || net.connected) return;
+      if (!$('invite').hidden) inviteStatus(SLOW_HELP);
+      if (net.me === 1 && net.peer && attempt < 2) {
+        const again = net.peer.connect('pips-' + net.code, { reliable: true });
+        wire(again, attempt + 1);
+        try { c.close(); } catch (e) {}
+      }
+    }, 12000);
+    c.on('open', () => {
+      clearTimeout(slow);
+      net.connected = true; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
+      if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Opponent joined. You throw first' : 'Opponent is back'); chime(false); }
+      else send({ t: 'hello', state });
+      render();
+    });
+    c.on('data', m => { if (net.conn === c) net.lastRecv = performance.now(); onData(m); });
+    c.on('close', () => { if (net.conn === c) dropLink(); });
+    c.on('error', () => { if (net.conn === c && !c.open) dropLink(); });
+  }
+  async function hostGame() {
+    leaveOnline();
+    net.me = 0;
+    startGame('online');
+    $('inviteTitle').textContent = 'Play a friend online';
+    $('inviteText').textContent = 'Send this link to your opponent. The game starts as soon as they open it on their phone.';
+    $('inviteBox').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Cancel';
+    inviteStatus('Setting up a game room\u2026');
+    $('invite').hidden = false;
+    try { await loadPeer(); } catch (e) { inviteStatus('Could not load the online service. Check your connection and try again.', true); return; }
+    openRoom(newCode(), false);
+  }
+  // Opens the game room. `resume` is a reopened app taking back its own room: the online service can hold
+  // on to the old room name for up to a minute after the app was closed, so keep asking for the same code.
+  function openRoom(code, resume, tries = 0) {
+    clearTimeout(net.hostTimer); net.hostTimer = null;
+    if (net.peer && !net.peer.destroyed) { try { net.peer.destroy(); } catch (e) {} }
+    net.code = code; net.me = 0;
+    const peer = new Peer('pips-' + code, peerOpts());
+    net.peer = peer;
+    peer.on('open', () => {
+      saveOnline();
+      if (resume) { render(); return; }
+      const url = location.origin + location.pathname + '?join=' + code;
+      $('inviteLink').value = url;
+      $('inviteBox').hidden = false; $('inviteShare').hidden = false;
+      inviteStatus('Waiting for your opponent to join\u2026');
+    });
+    peer.on('connection', c => { if (net.peer !== peer) return; if (net.conn && net.conn !== c) { try { net.conn.close(); } catch (e) {} } wire(c); });
+    peer.on('disconnected', () => { if (net.peer === peer) { try { peer.reconnect(); } catch (e) {} } });
+    peer.on('error', e => {
+      if (net.peer !== peer) return;
+      if (e.type === 'unavailable-id') {
+        try { peer.destroy(); } catch (x) {}
+        if (!resume) { openRoom(newCode(), false); return; }
+        if (tries < 40) net.hostTimer = setTimeout(() => { if (net.peer === peer) openRoom(code, true, tries + 1); }, 3000);
+        return;
+      }
+      if (resume) { // network hiccup while reopening: try again shortly
+        if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type) && tries < 40) net.hostTimer = setTimeout(() => { if (net.peer === peer) openRoom(code, true, tries + 1); }, 3000);
+        return;
+      }
+      if (!net.connected) inviteStatus('The online service had a problem (' + e.type + '). Close this and try again.', true);
+    });
+  }
+  async function resumeHost(o) {
+    net.me = 0; net.code = o.code;
+    state = o.state; rolling = false; hintIdx = [];
+    if (renderer) placeAtRest();
+    render();
+    flash('Back in your online game');
+    try { await loadPeer(); } catch (e) { return; }
+    openRoom(o.code, true);
+  }
+  // `saved` is the game this phone already had, when the app was reopened (or the link tapped again) mid-game.
+  async function joinGame(code, saved) {
+    clearTimeout(net.retry); net.retry = null;
+    if (net.peer && !net.peer.destroyed) { try { net.peer.destroy(); } catch (e) {} }
+    net.me = 1; net.code = code; net.resuming = !!saved;
+    state = saved || newState('online'); rolling = false;
+    if (renderer) placeAtRest();
+    render();
+    if (saved) flash('Back in your online game');
+    else {
+      $('inviteTitle').textContent = 'Joining game';
+      $('inviteText').textContent = 'Connecting to your opponent\u2019s phone\u2026';
+      $('inviteBox').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Play on my own';
+      inviteStatus('Connecting\u2026');
+      $('invite').hidden = false;
+    }
+    try { await loadPeer(); } catch (e) { if (!saved) inviteStatus('Could not load the online service. Check your connection and reload.', true); return; }
+    const peer = new Peer(peerOpts());
+    net.peer = peer;
+    peer.on('open', () => { if (net.peer === peer && !net.connected) wire(peer.connect('pips-' + code, { reliable: true })); });
+    peer.on('disconnected', () => { if (net.peer === peer) { try { peer.reconnect(); } catch (e) {} } });
+    peer.on('error', e => {
+      if (net.peer !== peer) return;
+      if (e.type === 'peer-unavailable') {
+        if (net.resuming || net.retry) { retryJoin(); return; } // the host's app is closed: keep knocking quietly
+        inviteStatus('That game isn\u2019t open anymore. Ask your opponent to send a new link.', true);
+      } else if (net.resuming || net.retry) retryJoin();
+      else inviteStatus('Connection problem (' + e.type + '). Try reloading.', true);
+    });
+  }
+  // Keeps trying to reach the host until they're back (every 3 seconds for the first few minutes, then
+  // every 10), for as long as this phone has the game open.
+  function retryJoin(now) {
+    if (net.me !== 1 || !online() || state.over) return;
+    if (net.retry) { if (!now) return; clearTimeout(net.retry); net.retry = null; }
+    let n = 0;
+    const knock = () => {
+      if (net.connected || !net.peer || !online()) { clearTimeout(net.retry); net.retry = null; return; }
+      if (net.peer.destroyed) { clearTimeout(net.retry); net.retry = null; joinGame(net.code, state); return; }
+      if (net.peer.disconnected) { try { net.peer.reconnect(); } catch (e) {} }
+      else if (!net.conn || (!net.conn.open && performance.now() - net.connAt > 10000)) { try { wire(net.peer.connect('pips-' + net.code, { reliable: true })); } catch (e) {} }
+      n++;
+      net.retry = setTimeout(knock, n < 60 ? 3000 : 10000);
+    };
+    net.retry = setTimeout(knock, now ? 0 : 1500);
+  }
+  function onData(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'ping') return;
+    if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Connected. Opponent throws first' : 'Reconnected'); chime(false); }
+    else if (m.t === 'hello') {
+      // After a drop, whichever phone saw the later move of this same game has the true game: keep that one.
+      const s = m.state;
+      if (s && s.mode === 'online' && s.id === state.id && (s.seq || 0) > (state.seq || 0)) applyState(s, false);
+      send({ t: 'welcome', you: 1, state }); sendDice();
+    }
+    else if (m.t === 'state') applyState(m.state, m.rolling);
+    else if (m.t === 'dice') applyDice(m.d);
+  }
+  function applyState(s, isRolling) {
+    const prev = state, wasRolling = rolling;
+    const wasOver = prev && prev.mode === 'online' && prev.over;
+    const prevCur = prev ? prev.cur : -1;
+    state = s; rolling = !!isRolling; flying = false; hintIdx = [];
+    gameId++; settleWaiters = [];
+    if (renderer) {
+      state.dice.forEach((d, i) => {
+        const b = bodies[i];
+        if (d.held) return;
+        if (onRail(b.position)) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (myTurn() && !state.dice[i].held) setDynamic(b); });
+        else if (!myTurn()) setKinematic(b);
+        else if (!anims[i]) { setDynamic(b); net.targets[i] = null; }
+      });
+      railLayout();
+    }
+    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash('Yahtzee!'); confetti(); chime(true); }
+    if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
+    if (!wasOver && state.over) finish();
+    if (!state.over && !$('over').hidden) $('over').hidden = true;
+    saveOnline();
+    render();
+  }
+  function sendDice() {
+    if (!online() || !net.connected || !tray || !bodies.length) return;
+    // positions travel as 0..1 across the tray floor (inset by half a die), so screens of any shape agree
+    const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS, r = x => Math.round(x * 1e4) / 1e4;
+    send({ t: 'dice', d: bodies.map((b, i) => state.dice[i].held ? null : [r((b.position.x - x0) / W), r(b.position.y), r((b.position.z - z0) / D), r(b.quaternion.x), r(b.quaternion.y), r(b.quaternion.z), r(b.quaternion.w)]) });
+  }
+  function applyDice(d) {
+    if (!renderer || myTurn() || !Array.isArray(d)) return;
+    d.forEach((e, i) => {
+      if (!e || state.dice[i].held) return;
+      if (bodies[i].type !== CANNON.Body.KINEMATIC) setKinematic(bodies[i]);
+      anims[i] = null;
+      net.targets[i] = { u: e[0], y: e[1], w: e[2], q: new THREE.Quaternion(e[3], e[4], e[5], e[6]) };
+    });
+  }
+  function netFrame(t) {
+    if (!online()) return;
+    if (myTurn()) {
+      const moving = flying || anims.some(Boolean);
+      if (net.connected && (moving || net.moving) && t - net.lastSend > 33) { sendDice(); net.lastSend = t; net.moving = moving; }
+      return;
+    }
+    const cl = v => Math.max(-0.05, Math.min(1.05, v));
+    const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS;
+    net.targets.forEach((tg, i) => {
+      if (!tg || state.dice[i].held || anims[i]) return;
+      const b = bodies[i];
+      const to = new THREE.Vector3(x0 + cl(tg.u) * W, tg.y, z0 + cl(tg.w) * D);
+      const p = new THREE.Vector3(b.position.x, b.position.y, b.position.z).lerp(to, 0.45);
+      const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w).slerp(tg.q, 0.45);
+      b.position.set(p.x, p.y, p.z); b.quaternion.set(q.x, q.y, q.z, q.w);
+    });
+  }
+  // Hidden diagnostics: triple-tap the logo to show how this device reports its screen size.
+  (() => {
+    let taps = 0, timer = 0;
+    document.querySelector('.brand').addEventListener('click', () => {
+      taps++; clearTimeout(timer); timer = setTimeout(() => { taps = 0; }, 700);
+      if (taps < 3) return;
+      taps = 0;
+      const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;' + css; document.body.appendChild(d); const r = d.getBoundingClientRect(); d.remove(); return r; };
+      const unit = u => Math.round(probe('height:100' + u).height);
+      const insets = probe('padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);height:0;box-sizing:content-box');
+      const ins = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9999px;top:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(d); const cs = getComputedStyle(d); const o = [cs.paddingTop, cs.paddingBottom]; d.remove(); return o; })();
+      const rb = el => { const r = document.querySelector(el)?.getBoundingClientRect(); return r ? Math.round(r.top) + '-' + Math.round(r.bottom) : '-'; };
+      const rows = [
+        ['build', ((document.querySelector('meta[name="pips-build"]') || {}).content || '?')],
+        ['standalone', String(navigator.standalone) + ' / ' + matchMedia('(display-mode: standalone)').matches],
+        ['screen', screen.width + 'x' + screen.height],
+        ['innerHeight', innerHeight], ['outerHeight', outerHeight],
+        ['visualViewport', window.visualViewport ? Math.round(visualViewport.height) + ' @' + Math.round(visualViewport.offsetTop) : '-'],
+        ['docEl.clientHeight', document.documentElement.clientHeight],
+        ['100vh / svh / lvh / dvh', [unit('vh'), unit('svh'), unit('lvh'), unit('dvh')].join(' / ')],
+        ['100% (fixed)', Math.round(probe('height:100%').height)],
+        ['safe-area top / bottom', ins.join(' / ')],
+        ['body', rb('body')], ['.app', rb('.app')], ['scorecard', rb('.card')], ['your seat', rb('#seatBottom')],
+        ['ua', navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 60)],
+      ];
+      let el = document.getElementById('diag');
+      if (!el) { el = document.createElement('div'); el.id = 'diag'; document.body.appendChild(el); el.addEventListener('click', () => el.remove()); }
+      el.style.cssText = 'position:fixed;left:12px;right:12px;top:80px;z-index:60;background:#0b1118;color:#ebe5d8;border:1px solid #dcab55;border-radius:12px;padding:12px 14px;font:12px/1.55 ui-monospace,Menlo,monospace;box-shadow:0 20px 40px rgba(0,0,0,.6)';
+      el.innerHTML = '<b style="color:#dcab55">Screen check</b> (screenshot this, tap to close)<br>' + rows.map(r => r[0] + ': <b>' + r[1] + '</b>').join('<br>');
+    });
+  })();
+  // Auto-update: phones may keep a saved copy of this page for a while. On open, and whenever the app comes
+  // back to the front, ask the server for the newest build (skipping any saved copy) and reload if it's newer.
+  // The game in progress is saved on the device, so a reload picks up where you left off.
+  const BUILD = (document.querySelector('meta[name="pips-build"]') || {}).content || '';
+  async function checkForUpdate() {
+    if (!/^https?:$/.test(location.protocol) || !BUILD || BUILD === 'dev') return;
+    if (rolling || (online() && net.connected)) return; // never interrupt a throw or an online game
+    try {
+      const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const m = (await r.text()).match(/name="pips-build" content="([^"]+)"/);
+      if (!m || m[1] === BUILD) return;
+      const key = 'pips-upd-' + m[1];
+      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+      saveGame();
+      const u = new URL(location.href); u.searchParams.set('v', m[1]); u.searchParams.delete('check');
+      location.replace(u.toString());
+    } catch (e) {}
+  }
+  setTimeout(checkForUpdate, 0);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  // The service worker (sw.js) fetches the newest page first every time the app opens, so the phone
+  // never starts from an old saved copy; it falls back to the saved copy only when offline.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    try {
+      if (/[?&]nosw/.test(location.search)) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); // off switch
+      else navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch (e) {}
+  }
+  function boot(data) {
+    if (has3D && !renderer) { try { init3D(); } catch (err) { console.error(err); } }
+    if (!renderer && has3D === true) stage.insertAdjacentHTML('afterbegin', '<div class="nogl">The 3D tray could not start here. Use the Throw button.</div>');
+    if (!has3D) stage.insertAdjacentHTML('afterbegin', '<div class="nogl">3D needs WebGL, which this browser has turned off. The game still works with the Throw button.</div>');
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+    const topInset = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; };
+    // only for the older "draw under the status bar" install, where iOS shortens the page
+    const shortView = () => document.documentElement.classList.toggle('short-view', navigator.standalone === true && outerHeight - innerHeight > 20 && topInset() > 0);
+    shortView(); addEventListener('resize', shortView);
+    const join = new URLSearchParams(location.search).get('join');
+    const resume = savedOnline();
+    if (resume && (!join || join.toUpperCase() === resume.code)) {
+      if (join) history.replaceState(null, '', location.pathname);
+      if (resume.me === 0) resumeHost(resume); else joinGame(resume.code, resume.state);
+      return;
+    }
+    const ok = st => st && Array.isArray(st.players) && st.mode && st.mode !== 'online' && Array.isArray(st.dice);
+    const saved = store.get('pips-save', null);
+    if (!(data && ok(data.state)) && !join && ok(saved)) {
+      if (saved.over) { startGame(saved.mode); return; }
+      data = { state: saved };
+    }
+    if (!join && data && ok(data.state)) {
+      state = data.state; rolling = false; hintIdx = [];
+      state.players.forEach((pl, i) => { if (!pl.short) pl.short = state.players.length === 1 ? 'Score' : 'P' + (i + 1); });
+      if (renderer) placeAtRest();
+      render();
+      if (isBot()) setTimeout(botTurn, 800);
+    } else {
+      if (join && /^[A-Z0-9]{5}$/i.test(join)) joinGame(join.toUpperCase());
+      else startGame(pickN === 'online' ? 'bot' : pickN);
+    }
+  }
+  window.claude?.hot?.snapshot?.(() => ({ state }));
+  const hot = window.claude?.hot;
+  hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
