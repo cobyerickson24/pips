@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261130150000">
+<meta name="pips-build" content="20261201120000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1110,7 +1110,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     return raycaster.ray.intersectPlane(new THREE.Plane(UP, -y), out) ? out : null;
   }
   const canThrow = () => !state.over && !rolling && state.rollsLeft > 0 && state.dice.some(d => !d.held) && !anyOpen();
-  const canHold = () => !state.over && !rolling && state.rolled && state.rollsLeft > 0;
+  const canHold = () => !state.over && !rolling && state.rolled; // also after the last throw, so players can line dice up while deciding
   function onDown(e) {
     if (anyOpen()) return;
     audio();
@@ -1460,7 +1460,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     else if (!state.rolled && noteText()) m = `<strong>${noteText()}</strong> Your turn.`;
     else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start. Three throws a turn.' : 'Your turn: throw.';
     else if (L && L.joker) m = `<strong>Joker!</strong> ${L.bonus ? '+100 bonus. ' : ''}Pick a highlighted box.`;
-    else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
+    else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box, or tap dice to sort them.';
     else m = `Tap dice to hold, then throw or pick a box. <strong>${state.rollsLeft}</strong> left.`;
     $('msg').innerHTML = `<span>${m}</span>`;
 
