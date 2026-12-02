@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261201120000">
+<meta name="pips-build" content="20261202120000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1252,7 +1252,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     else if (state.players.length > 1) flash(state.players[state.cur].bot ? "Computer's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
     render();
     sync();
-    if (isBot()) setTimeout(botTurn, 1100);
+    if (isBot()) setTimeout(botTurn, 500);
   }
   function finish() {
     const ranked = state.players.map((p, i) => ({ name: nameOf(i), i, bot: p.bot, t: totals(p).total })).sort((a, b) => b.t - a.t);
@@ -1373,7 +1373,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (!isBot() || botActing) return;
     const g = gameId, p = state.players[state.cur];
     botActing = true; botPick = null; botMsg = '<strong>CPU throw 1 of 3</strong>\u2026'; render();
-    await sleep(600);
+    await sleep(250);
     while (true) {
       if (state.rollsLeft === 0) break;
       while (anyOpen()) { await sleep(300); if (g !== gameId) return; }
@@ -1384,15 +1384,15 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       doThrow(true);
       await w; if (g !== gameId) return;
       render();
-      await sleep(1500); if (g !== gameId) return;
+      await sleep(700); if (g !== gameId) return;
       if (state.rollsLeft === 0) break;
       const mask = chooseHold(p, vals());
-      if (mask === 31) { await sleep(600); break; }
+      if (mask === 31) { await sleep(250); break; }
 
       for (let i = 0; i < 5; i++) {
-        if (!!(mask >> i & 1) !== state.dice[i].held) { toggleHold(i, true); await sleep(450); if (g !== gameId) return; }
+        if (!!(mask >> i & 1) !== state.dice[i].held) { toggleHold(i, true); await sleep(180); if (g !== gameId) return; }
       }
-      await sleep(900); if (g !== gameId) return;
+      await sleep(350); if (g !== gameId) return;
     }
     const { id } = bestChoice(p, vals());
     const pts = legal(p, vals()).scores[id];
@@ -1401,7 +1401,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     render(); setHint(id);
     const row = document.querySelector(`tr[data-cat="${id}"]`);
     if (row && matchMedia('(max-width: 880px)').matches) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    await sleep(1000); if (g !== gameId) return;
+    await sleep(750); if (g !== gameId) return;
     botActing = false; botPick = null;
     commit(id, true);
   }
@@ -1984,7 +1984,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       state.players.forEach((pl, i) => { if (!pl.short) pl.short = state.players.length === 1 ? 'Score' : 'P' + (i + 1); });
       if (renderer) placeAtRest();
       render();
-      if (isBot()) setTimeout(botTurn, 800);
+      if (isBot()) setTimeout(botTurn, 500);
     } else {
       if (join && /^[A-Z0-9]{5}$/i.test(join)) joinGame(join.toUpperCase());
       else startGame(pickN === 'online' ? 'bot' : pickN);
