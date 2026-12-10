@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211030000">
+<meta name="pips-build" content="20261211050000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1269,7 +1269,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       b.angularVelocity.set((Math.random() - .5) * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 40);
     });
     state.rollsLeft--; state.rolled = false; state.last = null; state.note = '';
-    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stackTries.fill(0);
+    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stackTries.fill(0); tiltSince.fill(0);
     render();
     sync();
   }
@@ -1291,7 +1291,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // frame is what made stacked dice shake): a tilted die is tipped once onto its nearest face; a die sitting
   // on another gets one firm push off, away from the die below and toward open felt. If that hasn't worked
   // after a few tries, it glides down to a free spot, keeping the number it shows.
-  const helpAt = [0, 0, 0, 0, 0], stackTries = [0, 0, 0, 0, 0];
+  const helpAt = [0, 0, 0, 0, 0], stackTries = [0, 0, 0, 0, 0], tiltSince = [0, 0, 0, 0, 0], tiltAt = [];
   function freeSpot(i, near) { // the open spot on the felt closest to `near`
     let best = null, bd = Infinity;
     const x0 = tray.x0 + DS, x1 = tray.x1 - DS, z0 = tray.z0 + DS, z1 = tray.z1 - DS;
@@ -1303,10 +1303,23 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }
     return best;
   }
+  // lay a die flat on open felt, keeping the face that's (mostly) up: for dice that physics can't sort out,
+  // like one leaning against a wall or wedged in a corner
+  function flatten(i) {
+    const b = bodies[i], f = topFace(i), spot = freeSpot(i, b.position) || { x: b.position.x, z: b.position.z };
+    tweenTo(i, new THREE.Vector3(spot.x, HS, spot.z), faceUpQuat(f.v, Math.random() * 6.28), 280, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+  }
   function settleHelp(free) {
     const now = performance.now();
     free.forEach(i => {
       const b = bodies[i], v = b.velocity.length(), w = b.angularVelocity.length();
+      // a die that stays tipped without getting anywhere (wedged against a wall or another die, rocking in
+      // place) is laid flat after a second, however much it jiggles
+      if (!anims[i] && topFace(i).align < 0.94) {
+        const far = tiltSince[i] && Math.hypot(b.position.x - tiltAt[i].x, b.position.z - tiltAt[i].z) > DS * 0.8;
+        if (!tiltSince[i] || far) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
+        else if (now - tiltSince[i] > 1000) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
+      } else tiltSince[i] = 0;
       if (anims[i] || v > 0.7 || w > 2 || now < helpAt[i]) return;
       const stacked = b.position.y > HS * 1.6 && v < 0.6;
       if (stacked) {
@@ -1341,6 +1354,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       }
       const f = topFace(i);
       if (f.align < 0.985) {
+        if (++stackTries[i] > 3) { flatten(i); stackTries[i] = 0; helpAt[i] = now + 400; return; } // tipping isn't working (leaning on a wall)
         const axis = f.n.clone().cross(UP).normalize();
         const k = 2.5 + 4 * (1 - f.align);
         b.wakeUp();
@@ -1354,10 +1368,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (t - flyT0 > 500) settleHelp(free);
     const moving = free.some(i => anims[i] || bodies[i].velocity.length() > 0.1 || bodies[i].angularVelocity.length() > 0.2);
     calm = moving ? 0 : calm + 1;
-    if (calm < 16 && t - flyT0 < 9000) return;
+    if (calm < 16 && t - flyT0 < 6000) return;
     const faces = free.map(i => ({ i, ...topFace(i) }));
     const cocked = faces.filter(f => f.align < 0.94);
     if (cocked.length && nudges < 6) { nudges++; calm = 0; return; } // settleHelp is still tipping them flat
+    if (cocked.length && t - flyT0 < 8000) { // still not flat: lay them down by hand, then read the dice
+      cocked.forEach(f => { if (!anims[f.i]) flatten(f.i); });
+      nudges = 0; calm = 0; return;
+    }
     faces.forEach(f => { state.dice[f.i].v = f.v; });
     flying = false;
     settled();
