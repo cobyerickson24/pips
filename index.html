@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211020000">
+<meta name="pips-build" content="20261211030000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -352,11 +352,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 /* text size: scales the scorecard, messages, players and dialogs */
 html[data-text="s"] .sheet, html[data-text="s"] .msg, html[data-text="s"] .seat, html[data-text="s"] .panel, html[data-text="s"] .board { zoom: .9; }
 html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat, html[data-text="l"] .panel, html[data-text="l"] .board { zoom: 1.12; }
-html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .seat, html[data-text="xl"] .panel, html[data-text="xl"] .board { zoom: 1.25; }
 @media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
   html[data-text="l"] .layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
-  html[data-text="xl"] .layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.22fr); }
-  html[data-text="xl"] .msg { height: calc(3 * 1.35em + 10px); }
   .tools .ghost { white-space: nowrap; }
 }
 @media (max-width: 390px) {
@@ -506,7 +503,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     <div class="set">
       <div class="set-h">Text size</div>
       <div class="seg" id="textSeg" role="radiogroup" aria-label="Text size">
-        <button role="radio" data-v="s">Small</button><button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button><button role="radio" data-v="xl">Larger</button>
+        <button role="radio" data-v="s">Small</button><button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button>
       </div>
     </div>
     <div class="set">
@@ -632,9 +629,9 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   const DICE = {
     ivory:    { name: 'Ivory',    face: ['#fffbf3', '#f1e7d3', '#cbb995'], pip: ['#454a58', '#14161c'], one: ['#d9584a', '#8e2219'], rim: 'rgba(255,255,255,.7)' },
-    ruby:     { name: 'Red',      face: ['#a6484a', '#840103', '#490102'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#c25252', '#ad1818', '#680e0e'] },
-    sapphire: { name: 'Blue',     face: ['#475a99', '#001a72', '#000e3f'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,10,40,.35)', sw: ['#5173b5', '#17449c', '#0e295e'] },
-    jade:     { name: 'Aqua',     face: ['#488c91', '#015f66', '#013438'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#5db2ac', '#279991', '#175c57'] },
+    ruby:     { name: 'Red',      face: ['#a64748', '#840001', '#490001'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#c25252', '#ad1818', '#680e0e'] },
+    sapphire: { name: 'Blue',     face: ['#4770d5', '#0038c5', '#001f6c'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,10,40,.35)', sw: ['#5793e0', '#1f6fd6', '#134380'] },
+    jade:     { name: 'Aqua',     face: ['#47898f', '#005b64', '#003237'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#5db2ac', '#279991', '#175c57'] },
     onyx:     { name: 'Onyx',     face: ['#4a4e57', '#24262c', '#0c0d10'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
   };
   // felt colors: cloth, the glow in the middle, the empty hold pockets, and the swatch in Settings (as it looks lit in the tray)
@@ -646,6 +643,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', pocket: 0x3a3024, sw: ['#8e7048', '#6e5434'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
+  if (!['s', 'm', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
   if (settings.felt === 'plum') settings.felt = 'camel'; // Plum was replaced by Camel
   if (!FELT[settings.felt]) settings.felt = 'navy';
   document.documentElement.dataset.text = settings.text;
