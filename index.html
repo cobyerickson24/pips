@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210120000">
+<meta name="pips-build" content="20261210130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1160,7 +1160,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       b.angularVelocity.set((Math.random() - .5) * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 40);
     });
     state.rollsLeft--; state.rolled = false; state.last = null; state.note = '';
-    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0;
+    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stackTries.fill(0);
     render();
     sync();
   }
@@ -1177,29 +1177,73 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     });
     release();
   }
-  // A real die can't rest propped on an edge or sit on another die. When one nearly stops like that,
-  // let it fall the way gravity would: tip it about its lowest edge onto the nearest face, or slide it off.
+  // A real die can't rest propped on an edge or sit on another die. When one nearly stops like that, help it
+  // the way gravity would, then give the physics a moment to work before helping again (helping on every
+  // frame is what made stacked dice shake): a tilted die is tipped once onto its nearest face; a die sitting
+  // on another gets one firm push off, away from the die below and toward open felt. If that hasn't worked
+  // after a few tries, it glides down to a free spot, keeping the number it shows.
+  const helpAt = [0, 0, 0, 0, 0], stackTries = [0, 0, 0, 0, 0];
+  function freeSpot(i, near) { // the open spot on the felt closest to `near`
+    let best = null, bd = Infinity;
+    const x0 = tray.x0 + DS, x1 = tray.x1 - DS, z0 = tray.z0 + DS, z1 = tray.z1 - DS;
+    for (let gx = 0; gx <= 8; gx++) for (let gz = 0; gz <= 8; gz++) {
+      const x = x0 + (x1 - x0) * gx / 8, z = z0 + (z1 - z0) * gz / 8;
+      if (bodies.some((o, j) => j !== i && !state.dice[j].held && Math.hypot(o.position.x - x, o.position.z - z) < DS * 1.5)) continue;
+      const d = Math.hypot(x - near.x, z - near.z);
+      if (d < bd) { bd = d; best = { x, z }; }
+    }
+    return best;
+  }
   function settleHelp(free) {
+    const now = performance.now();
     free.forEach(i => {
       const b = bodies[i], v = b.velocity.length(), w = b.angularVelocity.length();
-      if (v > 0.7 || w > 2) return;
+      if (anims[i] || v > 0.7 || w > 2 || now < helpAt[i]) return;
+      const stacked = b.position.y > HS * 1.6 && v < 0.6;
+      if (stacked) {
+        // the die it's sitting on, and the way off it that lands on open felt
+        let below = null;
+        bodies.forEach((o, j) => { if (j !== i && o.position.y < b.position.y && Math.hypot(o.position.x - b.position.x, o.position.z - b.position.z) < DS * 1.3) below = o; });
+        if (++stackTries[i] > 3 || !below) {
+          const spot = freeSpot(i, b.position);
+          if (spot) {
+            const f = topFace(i);
+            tweenTo(i, new THREE.Vector3(spot.x, HS, spot.z), faceUpQuat(f.v, Math.random() * 6.28), 280, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+          }
+          stackTries[i] = 0; helpAt[i] = now + 400;
+          return;
+        }
+        let ax = b.position.x - below.position.x, az = b.position.z - below.position.z;
+        if (Math.hypot(ax, az) < 0.05) { const r = Math.random() * 6.28; ax = Math.cos(r); az = Math.sin(r); }
+        const base = Math.atan2(az, ax);
+        let dir = null;
+        for (const off of [0, 0.6, -0.6, 1.2, -1.2, Math.PI]) { // straight off first, then the nearest open alternative
+          const ang = base + off, lx = b.position.x + Math.cos(ang) * DS * 1.2, lz = b.position.z + Math.sin(ang) * DS * 1.2;
+          const inside = lx > tray.x0 + HS && lx < tray.x1 - HS && lz > tray.z0 + HS && lz < tray.z1 - HS;
+          const clear = !bodies.some((o, j) => j !== i && o !== below && Math.hypot(o.position.x - lx, o.position.z - lz) < DS);
+          if (inside && clear) { dir = ang; break; }
+        }
+        if (dir === null) dir = base;
+        b.wakeUp();
+        b.velocity.set(Math.cos(dir) * 3.2, 1.1, Math.sin(dir) * 3.2);
+        b.angularVelocity.set((Math.random() - .5) * 3, (Math.random() - .5) * 3, (Math.random() - .5) * 3);
+        helpAt[i] = now + 450;
+        return;
+      }
       const f = topFace(i);
       if (f.align < 0.985) {
         const axis = f.n.clone().cross(UP).normalize();
         const k = 2.5 + 4 * (1 - f.align);
         b.wakeUp();
         b.angularVelocity.set(axis.x * k, axis.y * k, axis.z * k);
-      }
-      if (b.position.y > HS * 1.6 && v < 0.4) {
-        const dx = b.position.x - tc().x, dz = b.position.z - tc().z, d = Math.hypot(dx, dz) || 1;
-        b.wakeUp(); b.velocity.set(-dx / d * 2.2 + (Math.random() - .5), 0.6, -dz / d * 2.2 + (Math.random() - .5));
+        helpAt[i] = now + 300;
       }
     });
   }
   function checkSettle(t) {
     const free = state.dice.map((d, i) => d.held ? -1 : i).filter(i => i >= 0);
     if (t - flyT0 > 500) settleHelp(free);
-    const moving = free.some(i => bodies[i].velocity.length() > 0.1 || bodies[i].angularVelocity.length() > 0.2);
+    const moving = free.some(i => anims[i] || bodies[i].velocity.length() > 0.1 || bodies[i].angularVelocity.length() > 0.2);
     calm = moving ? 0 : calm + 1;
     if (calm < 16 && t - flyT0 < 9000) return;
     const faces = free.map(i => ({ i, ...topFace(i) }));
@@ -1218,6 +1262,11 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       const p = state.players[state.cur];
       flash(p.scores.five === 50 ? 'Yahtzee again! +100' : 'Yahtzee!');
       if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); }
+      // a first Yahtzee always belongs in the Yahtzee box: fill it in for the player after the celebration
+      if (!p.bot && myTurn() && p.scores.five === null) {
+        const g = gameId;
+        setTimeout(() => { if (g === gameId && state.players[state.cur] === p && state.rolled && !rolling && p.scores.five === null) commit('five'); }, 1400);
+      }
     }
     render();
     if (online() && myTurn()) { sendDice(); sync(); }
