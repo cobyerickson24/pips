@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210230000">
+<meta name="pips-build" content="20261210233000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -323,6 +323,11 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .rules li { padding-left: 16px; position: relative; }
 .rules li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
 .rules span { color: var(--muted); }
+/* New game: modes as a list with a name and a short description */
+.modes { grid-template-columns: 1fr !important; gap: 8px; }
+.modes button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 12px 16px; font-family: var(--body); }
+.modes b { font-family: var(--display); font-weight: 700; font-size: 17px; }
+.modes small { margin-top: 2px; font-size: 12.5px; }
 /* Settings */
 .set { margin: 0 0 18px; }
 .set > label, .set > .set-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
@@ -450,12 +455,12 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
 <div class="veil" id="setup" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <h3 id="setupTitle">New game</h3>
-    <p>Play the computer, play a friend on their own phone (online), practice solo, or take turns with a friend on one phone. Highest total after thirteen rounds wins.</p>
-    <div class="seg" id="seg" role="radiogroup" aria-label="Number of players">
-      <button role="radio" aria-checked="true" data-n="bot">CPU<small>vs computer</small></button>
-      <button role="radio" aria-checked="false" data-n="online">2<small>online</small></button>
-      <button role="radio" aria-checked="false" data-n="1">1<small>solo</small></button>
-      <button role="radio" aria-checked="false" data-n="2">2<small>one phone</small></button>
+    <p>How do you want to play?</p>
+    <div class="seg modes" id="seg" role="radiogroup" aria-label="Game mode">
+      <button role="radio" aria-checked="true" data-n="bot"><b>vs Computer</b><small>Play against the computer</small></button>
+      <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Send a link to a friend on their own phone</small></button>
+      <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; play</b><small>Two players take turns on this phone</small></button>
+      <button role="radio" aria-checked="false" data-n="1"><b>Solo</b><small>Practice on your own and chase a high score</small></button>
     </div>
     <div class="row">
       <button class="ghost" id="setupCancel">Keep playing</button>
@@ -1691,7 +1696,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     const p = state.players[state.cur], multi = state.players.length > 1;
     $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>Computer</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
     $('round').textContent = state.round;
-    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : state.players.length + ' players';
+    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : 'Pass & play';
     $('modeBtn').title = 'Change mode (starts a new game)';
     const tots = state.players.map(pl => totals(pl).total), lead = Math.max(...tots);
     $('board').hidden = !multi;
