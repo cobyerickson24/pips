@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210130000">
+<meta name="pips-build" content="20261210180000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -323,6 +323,40 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .rules li { padding-left: 16px; position: relative; }
 .rules li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
 .rules span { color: var(--muted); }
+/* Settings */
+.set { margin: 0 0 18px; }
+.set > label, .set > .set-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.set-h b { font-family: var(--body); letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--text); font-weight: 600; }
+.set .seg { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
+.set .seg button { font-family: var(--body); font-size: 14px; font-weight: 700; padding: 10px 4px; }
+.vol { display: flex; align-items: center; gap: 12px; }
+.vol .ghost { flex: none; min-width: 64px; }
+.vol input { flex: 1; min-width: 0; accent-color: var(--brass); height: 28px; }
+.vol input:disabled { opacity: .35; }
+.sw { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.sw button { border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--muted); min-width: 0; }
+.sw i { width: 40px; height: 40px; border-radius: 11px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 4px 10px -4px rgba(0,0,0,.7); position: relative; display: block; }
+.sw .felt i { border-radius: 50%; }
+.sw i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--pip, transparent); }
+.sw button[aria-checked="true"] { color: var(--brass); }
+.sw button[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 4px var(--brass); }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.04); margin: 4px 0 14px; }
+.tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: rgba(220,171,85,.14); color: var(--brass); }
+/* text size: scales the scorecard, messages, players and dialogs */
+html[data-text="s"] .sheet, html[data-text="s"] .msg, html[data-text="s"] .seat, html[data-text="s"] .panel, html[data-text="s"] .board { zoom: .9; }
+html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat, html[data-text="l"] .panel, html[data-text="l"] .board { zoom: 1.12; }
+html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .seat, html[data-text="xl"] .panel, html[data-text="xl"] .board { zoom: 1.25; }
+@media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
+  html[data-text="l"] .layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
+  html[data-text="xl"] .layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.22fr); }
+  html[data-text="xl"] .msg { height: calc(3 * 1.35em + 10px); }
+  .tools .ghost { white-space: nowrap; }
+}
+@media (max-width: 390px) {
+  .tools { gap: 4px; }
+  .tools .ghost { padding: 6px 7px; font-size: 11px; }
+}
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
 @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
 @media (max-width: 880px) {
@@ -377,7 +411,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     </div>
     <div class="tools">
       <span class="stat">Best <b id="best">&#x2014;</b></span>
-      <button class="ghost" id="soundBtn" aria-pressed="true">Sound on</button>
+      <button class="ghost" id="setBtn">Settings</button>
       <button class="ghost" id="statsBtn">Stats</button>
       <button class="ghost" id="rulesBtn">Rules</button>
       <button class="ghost" id="newBtn">New game</button>
@@ -457,9 +491,42 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   </div>
 </div>
 
+<div class="veil" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h3 id="setTitle">Settings</h3>
+    <p>Saved on this device.</p>
+    <div class="set">
+      <label for="volume">Sound <b id="volVal"></b></label>
+      <div class="vol"><button class="ghost" id="soundBtn" aria-pressed="true">On</button><input type="range" id="volume" min="0" max="100" step="5" aria-label="Volume"></div>
+    </div>
+    <div class="set">
+      <div class="set-h">Text size</div>
+      <div class="seg" id="textSeg" role="radiogroup" aria-label="Text size">
+        <button role="radio" data-v="s">Small</button><button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button><button role="radio" data-v="xl">Larger</button>
+      </div>
+    </div>
+    <div class="set">
+      <div class="set-h">Computer</div>
+      <div class="seg" id="levelSeg" role="radiogroup" aria-label="Computer difficulty">
+        <button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Intermediate</button><button role="radio" data-v="pro">Pro</button>
+      </div>
+    </div>
+    <div class="set">
+      <div class="set-h">Dice <b id="diceName"></b></div>
+      <div class="sw" id="diceSw" role="radiogroup" aria-label="Dice color"></div>
+    </div>
+    <div class="set">
+      <div class="set-h">Felt <b id="feltName"></b></div>
+      <div class="sw" id="feltSw" role="radiogroup" aria-label="Felt color"></div>
+    </div>
+    <div class="row"><button class="roll" id="setClose">Done</button></div>
+  </div>
+</div>
+
 <div class="veil" id="stats" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
     <h3 id="statsTitle">Your stats</h3>
+    <div class="tabs" id="statsTabs" role="tablist"><button role="tab" data-t="all">Overall</button><button role="tab" data-t="bot">vs CPU</button><button role="tab" data-t="online">Online</button></div>
     <div id="statsBody"></div>
     <div class="row">
       <button class="ghost" id="statsReset">Reset</button>
@@ -552,6 +619,28 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   const tagOf = i => state.players[i].bot ? 'CPU' : online() ? (i === net.me ? 'YOU' : 'OPP') : state.players[i].name === 'You' ? 'YOU' : 'P' + (i + 1);
   const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Your opponent scored ${n.s} in ${n.label}.`; };
   let muted = store.get('pips-muted', false);
+  // Settings page choices, kept on this device
+  const settings = Object.assign({ volume: 0.8, text: 'm', level: 'pro', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
+  const saveSettings = () => store.set('pips-settings', settings);
+  // dice colors: face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
+  const DICE = {
+    ivory:    { name: 'Ivory',    face: ['#fffbf3', '#f1e7d3', '#cbb995'], pip: ['#454a58', '#14161c'], one: ['#d9584a', '#8e2219'], rim: 'rgba(255,255,255,.7)' },
+    ruby:     { name: 'Ruby',     face: ['#f0727a', '#c42a35', '#6e1219'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)' },
+    sapphire: { name: 'Sapphire', face: ['#6f9fe6', '#2457a8', '#0f2a5c'], pip: ['#ffffff', '#dfe6f0'], one: ['#ffffff', '#dfe6f0'], rim: 'rgba(0,10,40,.35)' },
+    jade:     { name: 'Jade',     face: ['#7fd3ab', '#2b8c63', '#11503a'], pip: ['#ffffff', '#e0ece4'], one: ['#ffffff', '#e0ece4'], rim: 'rgba(0,40,20,.3)' },
+    onyx:     { name: 'Onyx',     face: ['#4a4e57', '#24262c', '#0c0d10'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
+  };
+  // felt colors: cloth, the glow in the middle, and the empty hold pockets
+  const FELT = {
+    navy:     { name: 'Navy',     base: '#11243a', glow: '90,140,190', pocket: 0x0f2033 },
+    green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', pocket: 0x0e2c1e },
+    burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', pocket: 0x300f14 },
+    charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', pocket: 0x181a1e },
+    plum:     { name: 'Plum',     base: '#2a1a3e', glow: '160,110,210', pocket: 0x21142f },
+  };
+  if (!DICE[settings.dice]) settings.dice = 'ivory';
+  if (!FELT[settings.felt]) settings.felt = 'navy';
+  document.documentElement.dataset.text = settings.text;
   let best = store.get('pips-best', null);
 
   function newState(mode) {
@@ -631,12 +720,13 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   }
 
   /* ================= sound ================= */
-  let ac = null;
+  let ac = null, master = null; // every sound goes through master, the volume setting
   function audio() {
     if (muted) return null;
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
+        master = ac.createGain(); master.gain.value = settings.volume; master.connect(ac.destination);
       }
       if (ac.state === 'suspended') ac.resume();
     } catch (e) { return null; }
@@ -669,7 +759,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     const g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, level));
     let node = src.connect(g);
     if (pan && ac.createStereoPanner) { const sp = ac.createStereoPanner(); sp.pan.value = Math.max(-.7, Math.min(.7, pan)); node = node.connect(sp); }
-    node.connect(ac.destination);
+    node.connect(master);
     src.start(t);
     return true;
   }
@@ -688,7 +778,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.04);
       g.gain.setValueAtTime(0.09, t + len - 0.12); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
-      o.connect(lp).connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+      o.connect(lp).connect(g).connect(master); o.start(t); o.stop(t + len + .02);
     });
   }
   function chime(big) {
@@ -700,7 +790,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       const t = now + i * (big ? 0.09 : 0.05);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0008, t + (big ? 1.2 : 0.5));
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.3);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 1.3);
     });
   }
 
@@ -708,7 +798,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   const stage = $('stage');
   const has3D = !!(window.THREE && window.CANNON) && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
   const DS = 0.78, HS = DS / 2, GY = 1.9; // die size (world units), half size, release height
-  let trayGroup = null, wallBodies = [], trayPending = null, trayMats = null;
+  let trayGroup = null, wallBodies = [], trayPending = null, trayMats = null, feltSize = null, pocketMats = [];
   const FACE_VALS = [3, 4, 2, 5, 1, 6]; // BoxGeometry order: +x, -x, +y, -y, +z, -z
   let renderer, scene, camera, world, meshes = [], bodies = [], rings = [], raycaster, UP;
   let FACE_N = [];
@@ -718,18 +808,18 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   let downInfo = null;
 
   function faceTexture(n) {
+    const th = DICE[settings.dice];
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d');
     const grd = g.createRadialGradient(96, 84, 10, 128, 128, 200);
-    grd.addColorStop(0, '#fffbf3'); grd.addColorStop(.65, '#f1e7d3'); grd.addColorStop(1, '#cbb995');
+    grd.addColorStop(0, th.face[0]); grd.addColorStop(.65, th.face[1]); grd.addColorStop(1, th.face[2]);
     g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
     PIPS[n].forEach(k => {
       const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64;
       const r = n === 1 ? 36 : 22;
-      g.beginPath(); g.arc(x, y + 2, r, 0, 7); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
-      const pg = g.createRadialGradient(x - r * .3, y - r * .35, 1, x, y, r);
-      if (n === 1) { pg.addColorStop(0, '#d9584a'); pg.addColorStop(1, '#8e2219'); }
-      else { pg.addColorStop(0, '#454a58'); pg.addColorStop(1, '#14161c'); }
+      g.beginPath(); g.arc(x, y + 2, r, 0, 7); g.fillStyle = th.rim; g.fill();
+      const pg = g.createRadialGradient(x - r * .3, y - r * .35, 1, x, y, r), col = n === 1 ? th.one : th.pip;
+      pg.addColorStop(0, col[0]); pg.addColorStop(1, col[1]);
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = pg; g.fill();
     });
     const t = new THREE.CanvasTexture(c);
@@ -813,7 +903,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     })();
     for (let i = 0; i < 5; i++) {
       const slot = new THREE.Group();
-      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(0x0f2033), roughness: 1 }));
+      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].pocket), roughness: 1 }));
+      pocketMats.push(pocket.material);
       pocket.rotation.x = -Math.PI / 2; pocket.position.y = 0.081; pocket.receiveShadow = true;
       const edge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({ color: 0xdcab55, transparent: true, opacity: .3, depthWrite: false }));
       edge.rotation.x = -Math.PI / 2; edge.position.y = 0.083;
@@ -909,14 +1000,15 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   function feltMatTexture(wu, du) {
     const k = Math.min(110, 1400 / Math.max(wu, du)), W = Math.round(wu * k), H = Math.round(du * k);
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    g.fillStyle = '#11243a'; g.fillRect(0, 0, W, H);
+    const fe = FELT[settings.felt];
+    g.fillStyle = fe.base; g.fillRect(0, 0, W, H);
     for (let i = 0; i < W * H / 22; i++) { // short fibres
       const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI, l = 1.5 + Math.random() * 3;
       g.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.07)';
       g.lineWidth = .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
     }
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .2, W / 2, H / 2, Math.max(W, H) * .62);
-    vg.addColorStop(0, 'rgba(90,140,190,.08)'); vg.addColorStop(1, 'rgba(0,0,0,.12)');
+    vg.addColorStop(0, `rgba(${fe.glow},.08)`); vg.addColorStop(1, 'rgba(0,0,0,.12)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
     const line = (inset, alpha, width) => {
       const m = inset * k, r = 0.18 * k;
@@ -953,6 +1045,16 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       tweenTo(i, to, faceUpQuat(state.dice[i].v, 0), 380);
     });
   }
+  // repaint the dice and felt after a color change in Settings
+  function applyLook() {
+    if (!has3D || !scene) return;
+    const tex = {}; [1,2,3,4,5,6].forEach(n => tex[n] = faceTexture(n));
+    const old = new Set();
+    meshes.forEach(m => m.material.forEach((mt, k) => { old.add(mt.map); mt.map = tex[FACE_VALS[k]]; mt.needsUpdate = true; }));
+    old.forEach(t => t && t.dispose());
+    if (feltSize) { if (trayMats.felt.map) trayMats.felt.map.dispose(); trayMats.felt.map = feltMatTexture(feltSize[0], feltSize[1]); trayMats.felt.needsUpdate = true; }
+    pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].pocket)));
+  }
   function buildTray(t) {
     tray = t;
     const { x0, x1, z0, z1 } = t, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -961,6 +1063,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     trayGroup = new THREE.Group(); scene.add(trayGroup);
     const w = x1 - x0, d = z1 - z0;
     if (trayMats.felt.map) trayMats.felt.map.dispose();
+    feltSize = [w + 0.12, d + 0.12];
     trayMats.felt.map = feltMatTexture(w + 0.12, d + 0.12); trayMats.felt.needsUpdate = true;
     const felt = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, d + 0.12), trayMats.felt); // tucks under the frame: no seam
     felt.rotation.x = -Math.PI / 2; felt.position.set(cx, 0, cz); felt.receiveShadow = true; trayGroup.add(felt);
@@ -1350,10 +1453,14 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   /* ================= stats ================= */
   // Kept on this device only. Counts games vs the computer, online games and solo games (pass-and-play
   // games have no single "you", so they are left out).
-  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [] });
+  const freshMode = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, counted: 0 }); // counted: games with bonus/Yahtzee tracked
+  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
   function loadStats() {
-    const s = Object.assign(freshStats(), store.get('pips-stats', {}));
+    const saved = store.get('pips-stats', {}), s = Object.assign(freshStats(), saved);
     s.cpu = Object.assign(freshStats().cpu, s.cpu); s.online = Object.assign(freshStats().online, s.online);
+    if (!saved.by) { // per-mode numbers started later: fill games, average and best from the recent games list
+      s.recent.forEach(g => { const m = s.by[g.m]; if (m) { m.games++; m.sum += g.s; m.high = m.high === null ? g.s : Math.max(m.high, g.s); } });
+    }
     return s;
   }
   let stats = loadStats();
@@ -1366,37 +1473,63 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     stats.games++; stats.sum += t.total;
     stats.high = stats.high === null ? t.total : Math.max(stats.high, t.total);
     if (t.bonus) stats.bonus++;
-    stats.fives += (p.scores.five === 50 ? 1 : 0) + p.fiveBonus / 100;
+    const yz = (p.scores.five === 50 ? 1 : 0) + p.fiveBonus / 100;
+    stats.fives += yz;
+    const m = stats.by[state.mode];
+    m.games++; m.sum += t.total; m.high = m.high === null ? t.total : Math.max(m.high, t.total);
+    m.counted++; if (t.bonus) m.bonus++; m.fives += yz;
     if (state.mode === 'bot') {
       const c = stats.cpu; c[r]++;
       c.streak = r === 'w' ? c.streak + 1 : 0; c.bestStreak = Math.max(c.bestStreak, c.streak);
     } else if (state.mode === 'online') stats.online[r]++;
     stats.recent.unshift({ d: Date.now(), m: state.mode, s: t.total, o: opp, r });
-    stats.recent = stats.recent.slice(0, 10);
+    stats.recent = stats.recent.slice(0, 30);
     store.set('pips-stats', stats); store.set('pips-recorded', state.id);
   }
+  let statsTab = 'all';
   function renderStats() {
     const s = stats, c = s.cpu, o = s.online;
+    $('statsTabs').hidden = !s.games;
+    [...$('statsTabs').children].forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === statsTab)));
     if (!s.games) { $('statsBody').innerHTML = '<p class="statsEmpty">No finished games yet. Your stats start counting after your first game against the computer, online, or solo.</p>'; return; }
     const cpuN = c.w + c.l + c.t, onN = o.w + o.l + o.t, pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '\u2014';
     const rec = (x) => x.w + '\u2013' + x.l + (x.t ? '\u2013' + x.t : '');
     const day = d => { const t = new Date(d), now = new Date(); return t.toDateString() === now.toDateString() ? 'today' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
     const who = { bot: 'vs CPU', online: 'Online', '1': 'Solo' };
     const tag = { w: 'W', l: 'L', t: 'T', s: '\u2022' };
-    $('statsBody').innerHTML = `
+    const recent = list => list.length ? `<p class="stats-h">Recent games</p>
+      <ul class="recent">${list.slice(0, 10).map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>` : '';
+    let html;
+    if (statsTab === 'all') {
+      html = `
       <div class="tiles">
-        <div class="tile"><b>${cpuN ? rec(c) : '\u2014'}</b><span>vs CPU</span><small>${cpuN ? pct(c.w, cpuN) + ' won' : 'no games'}</small></div>
-        <div class="tile"><b>${Math.round(s.sum / s.games)}</b><span>Average</span><small>${s.games} game${s.games === 1 ? '' : 's'}</small></div>
+        <div class="tile"><b>${s.games}</b><span>Games</span><small>all modes</small></div>
+        <div class="tile"><b>${Math.round(s.sum / s.games)}</b><span>Average</span><small>your score</small></div>
         <div class="tile"><b>${s.high}</b><span>Best</span><small>high score</small></div>
       </div>
       <ul class="facts">
-        <li><span>Win streak vs CPU</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>
+        <li><span>Record vs CPU</span><b>${cpuN ? rec(c) : '\u2014'}</b></li>
         <li><span>Online record</span><b>${onN ? rec(o) : '\u2014'}</b></li>
+        <li><span>Solo games</span><b>${s.by['1'].games}</b></li>
         <li><span>Upper bonus earned</span><b>${s.bonus} of ${s.games} \u00b7 ${pct(s.bonus, s.games)}</b></li>
         <li><span>Yahtzees scored</span><b>${s.fives}</b></li>
-      </ul>
-      <p class="stats-h">Recent games</p>
-      <ul class="recent">${s.recent.map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>`;
+      </ul>${recent(s.recent)}`;
+    } else {
+      const mode = statsTab, m = s.by[mode], r = mode === 'bot' ? c : o, n = r.w + r.l + r.t;
+      if (!m.games && !n) html = `<p class="statsEmpty">No ${mode === 'bot' ? 'games against the computer' : 'online games'} yet.</p>`;
+      else html = `
+      <div class="tiles">
+        <div class="tile"><b>${n ? rec(r) : '\u2014'}</b><span>Record</span><small>${n ? pct(r.w, n) + ' won' : 'no games'}</small></div>
+        <div class="tile"><b>${m.games ? Math.round(m.sum / m.games) : '\u2014'}</b><span>Average</span><small>your score</small></div>
+        <div class="tile"><b>${m.high === null ? '\u2014' : m.high}</b><span>Best</span><small>high score</small></div>
+      </div>
+      <ul class="facts">
+        ${mode === 'bot' ? `<li><span>Win streak</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>` : ''}
+        <li><span>Upper bonus earned</span><b>${m.counted ? m.bonus + ' of ' + m.counted + ' \u00b7 ' + pct(m.bonus, m.counted) : '\u2014'}</b></li>
+        <li><span>Yahtzees scored</span><b>${m.counted ? m.fives : '\u2014'}</b></li>
+      </ul>${recent(s.recent.filter(g => g.m === mode))}`;
+    }
+    $('statsBody').innerHTML = html;
   }
   function openStats() {
     renderStats();
@@ -1419,9 +1552,15 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     }
     return dist.get(63) || 0;
   }
+  // Difficulty (Settings): Pro plays as below. Intermediate ignores the bonus odds (it just likes three of a
+  // number in the upper boxes) and only plans one throw ahead. Beginner takes the most points it can see and
+  // keeps whichever number it has most of.
+  const botLevel = () => settings.level;
   function catValue(p, id, s) {
     const roundsLeft = CATS.filter(c => p.scores[c.id] === null).length;
     const cat = CATS.find(c => c.id === id);
+    if (botLevel() === 'beginner') return s + (id === 'chance' ? -5 : 0) + (cat.n ? 2 : 0);
+    if (botLevel() === 'mid') return s - EXPECT[id] + (cat.n ? (s - 3 * cat.n) * 0.6 : 0) - (id === 'chance' && roundsLeft > 3 ? 4 : 0);
     const up = UPPER.reduce((a, u) => a + (p.scores[u] || 0), 0);
     const openUp = CATS.filter(c => c.n && p.scores[c.id] === null && c.id !== id).map(c => c.n);
     let v = s - EXPECT[id] + 35 * bonusChance(up + (cat.n ? s : 0), openUp);
@@ -1453,7 +1592,20 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     }));
   })();
   const handKey = h => h.slice().sort((a, b) => a - b).join('');
+  function simpleHold(v) { // Beginner: a run of four or more if it has one, otherwise its most common number
+    const has = f => v.includes(f);
+    for (const run of [[1,2,3,4,5],[2,3,4,5,6],[1,2,3,4],[2,3,4,5],[3,4,5,6]]) {
+      if (run.every(has)) { let mask = 0; run.forEach(f => mask |= 1 << v.indexOf(f)); return run.length === 5 ? 31 : mask; }
+    }
+    const c = counts(v); let f = 6;
+    for (let k = 6; k >= 1; k--) if (c[k] > c[f]) f = k;
+    if (c[f] === 5) return 31;
+    let mask = 0; v.forEach((x, i) => { if (x === f) mask |= 1 << i; });
+    return mask;
+  }
   function chooseHold(p, v, rollsLeft = 1) {
+    if (botLevel() === 'beginner') return simpleHold(v);
+    if (botLevel() === 'mid') rollsLeft = 1;
     const V0 = {};
     for (const { h } of HANDS[5]) V0[h.join('')] = bestChoice(p, h).value;
     const memo = [{}, {}];
@@ -1556,8 +1708,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       return `<div class="chip ${on ? 'cur' : ''} ${tots[i] === lead && lead > 0 ? 'lead' : ''}"><div><span>${nameOf(i)}${on ? ' \u00b7 throwing' : ''}</span><small>${pl.lastNote || ''}</small></div><b>${tots[i]}</b></div>`;
     }).join('');
     $('best').textContent = best === null ? '\u2014' : best;
-    $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
-    $('soundBtn').setAttribute('aria-pressed', String(!muted));
+    syncSettings();
     [...$('lights').querySelectorAll('i')].forEach((el, k) => el.classList.toggle('on', k < state.rollsLeft));
     $('lights').setAttribute('aria-label', state.rollsLeft + ' throws left');
 
@@ -1690,7 +1841,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   addEventListener('keydown', () => { usingKeys = true; }, true);
   addEventListener('pointerdown', () => { usingKeys = false; }, true);
   function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
-  const anyOpen = () => !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  const anyOpen = () => !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
   $('rollBtn').addEventListener('click', () => doThrow());
   $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
@@ -1700,10 +1851,39 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   $('sheet').addEventListener('mouseleave', () => setHint(null));
   $('sheet').addEventListener('focusin', e => { const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
   $('sheet').addEventListener('focusout', () => setHint(null));
-  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); render(); if (!muted) hitSound('die', .5); });
+  // ---- settings ----
+  const swatch = (id, list, key, look) => {
+    $(id).innerHTML = Object.entries(list).map(([k, t]) => `<button role="radio" data-v="${k}" class="${key}" aria-label="${t.name}"><i style="${look(t)}"></i>${t.name}</button>`).join('');
+  };
+  swatch('diceSw', DICE, 'dice', t => `background: radial-gradient(circle at 35% 30%, ${t.face[0]}, ${t.face[1]} 60%, ${t.face[2]}); --pip: ${t.pip[1]}`);
+  swatch('feltSw', FELT, 'felt', t => `background: radial-gradient(circle at 50% 45%, rgba(${t.glow},.25), ${t.base} 70%)`);
+  function syncSettings() {
+    $('soundBtn').textContent = muted ? 'Off' : 'On';
+    $('soundBtn').setAttribute('aria-pressed', String(!muted));
+    $('volume').value = Math.round(settings.volume * 100); $('volume').disabled = muted;
+    $('volVal').textContent = muted ? 'Off' : Math.round(settings.volume * 100) + '%';
+    const pick = (id, v) => [...$(id).children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
+    pick('textSeg', settings.text); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt);
+    $('diceName').textContent = DICE[settings.dice].name; $('feltName').textContent = FELT[settings.felt].name;
+  }
+  $('setBtn').addEventListener('click', () => { syncSettings(); $('settings').hidden = false; kbFocus($('setClose')); });
+  $('setClose').addEventListener('click', () => { $('settings').hidden = true; });
+  $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); syncSettings(); if (!muted) hitSound('die', .5); });
+  let volTick = 0;
+  $('volume').addEventListener('input', e => {
+    settings.volume = e.target.value / 100; saveSettings(); syncSettings();
+    if (master) master.gain.value = settings.volume;
+    if (performance.now() - volTick > 120) { volTick = performance.now(); hitSound('die', .6); } // preview the new level
+  });
+  const onPick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { fn(b.dataset.v); saveSettings(); syncSettings(); } });
+  onPick('textSeg', v => { settings.text = v; document.documentElement.dataset.text = v; });
+  onPick('levelSeg', v => { settings.level = v; });
+  onPick('diceSw', v => { settings.dice = v; applyLook(); });
+  onPick('feltSw', v => { settings.felt = v; applyLook(); });
   $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
   $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
   $('statsBtn').addEventListener('click', openStats);
+  $('statsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { statsTab = b.dataset.t; renderStats(); } });
   $('statsClose').addEventListener('click', () => { $('stats').hidden = true; });
   $('statsReset').addEventListener('click', () => {
     const b = $('statsReset');
@@ -1750,7 +1930,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { ['setup', 'rules', 'stats'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { ['setup', 'rules', 'stats', 'settings'].forEach(id => $(id).hidden = true); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
