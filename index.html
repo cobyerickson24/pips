@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261204120000">
+<meta name="pips-build" content="20261210120000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -674,6 +674,23 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     return true;
   }
 
+  function sadTrombone() {
+    if (!audio()) return;
+    const now = ac.currentTime + 0.05;
+    [[311, .38], [294, .38], [277, .38], [262, 1.1]].forEach(([f, len], i) => {
+      const t = now + i * 0.42, o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+      if (i === 3) { // the long last note sags and wobbles
+        o.frequency.linearRampToValueAtTime(f * 0.94, t + len);
+        const lfo = ac.createOscillator(), depth = ac.createGain();
+        lfo.frequency.value = 5.5; depth.gain.value = 6; lfo.connect(depth).connect(o.frequency); lfo.start(t + .15); lfo.stop(t + len);
+      }
+      lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.04);
+      g.gain.setValueAtTime(0.09, t + len - 0.12); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+      o.connect(lp).connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02);
+    });
+  }
   function chime(big) {
     if (!audio()) return;
     const now = ac.currentTime;
@@ -1200,7 +1217,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
       flash(p.scores.five === 50 ? 'Yahtzee again! +100' : 'Yahtzee!');
-      confetti(); chime(true);
+      if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); }
     }
     render();
     if (online() && myTurn()) { sendDice(); sync(); }
@@ -1271,7 +1288,14 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
         <ul class="results">${ranked.map(r => `<li class="${r.t === top ? 'win' : ''}"><span>${r.name}</span><b>${r.t}</b></li>`).join('')}</ul>`;
     }
     $('overBody').innerHTML = html;
-    setTimeout(() => { $('over').hidden = false; confetti(); chime(true); kbFocus($('overAgain')); }, 600);
+    // who is "you": online it's this phone's player; against the computer it's the human
+    const tieTop = ranked.filter(r => r.t === top).length > 1;
+    const lost = !tieTop && (online() ? ranked[0].i !== net.me : state.mode === 'bot' && ranked[0].bot);
+    setTimeout(() => {
+      $('over').hidden = false;
+      if (lost) { rain(); sadTrombone(); } else if (tieTop) chime(false); else { confetti(); chime(true); }
+      kbFocus($('overAgain'));
+    }, 600);
   }
 
   /* ================= stats ================= */
@@ -1579,9 +1603,26 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
     }
     if (!raf) raf = requestAnimationFrame(step);
   }
+  // the losing version of confetti: a gray drizzle falling down the screen
+  function rain() {
+    if (reduce) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let i = 0; i < 110; i++) {
+      parts.push({ drop: true, x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.9, vx: -0.6, vy: 6 + Math.random() * 4, s: 9 + Math.random() * 9, c: i % 3 ? '#7f9bb5' : '#a9bccd', life: 1 });
+    }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
   function step() {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     parts.forEach(p => {
+      if (p.drop) {
+        p.x += p.vx; p.y += p.vy; if (p.y > innerHeight * 0.55) p.life -= .02;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life) * .75; ctx.strokeStyle = p.c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 1.5, p.y - p.s); ctx.stroke(); ctx.restore();
+        return;
+      }
       p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .009;
       ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
       if (p.sq) { ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); ctx.fillStyle = '#1b1e26'; ctx.beginPath(); ctx.arc(0, 0, p.s / 6, 0, 6.28); ctx.fill(); }
@@ -1905,7 +1946,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
       });
       railLayout();
     }
-    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash('Yahtzee!'); confetti(); chime(true); }
+    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Yahtzee!' : 'Opponent Yahtzee!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
     if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
     if (!wasOver && state.over) finish();
     if (!state.over && !$('over').hidden) $('over').hidden = true;
