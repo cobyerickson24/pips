@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211010000">
+<meta name="pips-build" content="20261211020000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -643,9 +643,10 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', pocket: 0x0e2c1e, sw: ['#2a6e40', '#1b4c2b'] },
     burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', pocket: 0x300f14, sw: ['#7a2629', '#521a1c'] },
     charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', pocket: 0x181a1e, sw: ['#45453f', '#2d2d2b'] },
-    plum:     { name: 'Plum',     base: '#2a1a3e', glow: '160,110,210', pocket: 0x21142f, sw: ['#573569', '#38224a'] },
+    camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', pocket: 0x3a3024, sw: ['#8e7048', '#6e5434'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
+  if (settings.felt === 'plum') settings.felt = 'camel'; // Plum was replaced by Camel
   if (!FELT[settings.felt]) settings.felt = 'navy';
   document.documentElement.dataset.text = settings.text;
   let best = store.get('pips-best', null);
