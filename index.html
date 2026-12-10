@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211080000">
+<meta name="pips-build" content="20261211090000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1195,7 +1195,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const k = Math.min(1, (t - a.t0) / a.dur), e = 1 - Math.pow(1 - k, 3);
       const b = bodies[i];
       const p = a.from.clone().lerp(a.to, e);
-      p.y += Math.sin(Math.PI * k) * (onRail(a.from) && onRail(a.to) ? 0.45 : 1.1);
+      p.y += Math.sin(Math.PI * k) * (a.hop !== undefined ? a.hop : onRail(a.from) && onRail(a.to) ? 0.45 : 1.1);
       b.position.set(p.x, p.y, p.z);
       const q = a.qf.clone().slerp(a.qt, e);
       b.quaternion.set(q.x, q.y, q.z, q.w);
@@ -1305,9 +1305,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   // lay a die flat on open felt, keeping the face that's (mostly) up: for dice that physics can't sort out,
   // like one leaning against a wall or wedged in a corner
+  // It settles where it is, keeping its heading (the smallest turn that brings the top face up), stepping
+  // away from a wall or a neighbouring die only as far as it needs to.
   function flatten(i) {
-    const b = bodies[i], f = topFace(i), spot = freeSpot(i, b.position) || { x: b.position.x, z: b.position.z };
-    tweenTo(i, new THREE.Vector3(spot.x, HS, spot.z), faceUpQuat(f.v, Math.random() * 6.28), 280, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+    const b = bodies[i], f = topFace(i);
+    const m = HS + 0.06;
+    let x = Math.max(tray.x0 + m, Math.min(tray.x1 - m, b.position.x)), z = Math.max(tray.z0 + m, Math.min(tray.z1 - m, b.position.z));
+    if (bodies.some((o, j) => j !== i && !state.dice[j].held && Math.hypot(o.position.x - x, o.position.z - z) < DS * 1.05)) { const s = freeSpot(i, b.position); if (s) { x = s.x; z = s.z; } }
+    const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    q.premultiply(new THREE.Quaternion().setFromUnitVectors(f.n.clone().normalize(), UP));
+    tweenTo(i, new THREE.Vector3(x, HS, z), q, 220, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+    anims[i].hop = 0.08;
   }
   function settleHelp(free) {
     const now = performance.now();
@@ -1318,7 +1326,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (!anims[i] && topFace(i).align < 0.94) {
         const far = tiltSince[i] && Math.hypot(b.position.x - tiltAt[i].x, b.position.z - tiltAt[i].z) > DS * 0.8;
         if (!tiltSince[i] || far) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
-        else if (now - tiltSince[i] > 1000) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
+        else if (now - tiltSince[i] > 1300) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
       } else tiltSince[i] = 0;
       if (anims[i] || v > 0.7 || w > 2 || now < helpAt[i]) return;
       const stacked = b.position.y > HS * 1.6 && v < 0.6;
@@ -1354,7 +1362,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       }
       const f = topFace(i);
       if (f.align < 0.985) {
-        if (++stackTries[i] > 3) { flatten(i); stackTries[i] = 0; helpAt[i] = now + 400; return; } // tipping isn't working (leaning on a wall)
         const axis = f.n.clone().cross(UP).normalize();
         const k = 2.5 + 4 * (1 - f.align);
         b.wakeUp();
