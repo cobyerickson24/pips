@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210210000">
+<meta name="pips-build" content="20261210220000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1436,8 +1436,8 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     } else {
       const tie = ranked.filter(r => r.t === top).length > 1;
       const head = tie ? 'A tie at the top.' : online() ? (ranked[0].i === net.me ? 'You win!' : 'Your opponent wins this one.') : state.mode === 'bot' ? (ranked[0].bot ? 'The computer wins this one.' : 'You beat the computer!') : ranked[0].name + ' wins.';
-      const youWon = !tie && (online() ? ranked[0].i === net.me : state.mode === 'bot' && !ranked[0].bot);
-      html = `<p>${head}${newBest && youWon ? ' New best score on this device.' : ''}</p>
+      const youLost = !tie && (online() ? ranked[0].i !== net.me : state.mode === 'bot' && ranked[0].bot);
+      html = `<p>${head}${newBest ? (youLost ? ' Still, that\u2019s a new best score on this device.' : ' New best score on this device.') : ''}</p>
         <ul class="results">${ranked.map(r => `<li class="${r.t === top ? 'win' : ''}"><span>${r.name}</span><b>${r.t}</b></li>`).join('')}</ul>`;
     }
     $('overBody').innerHTML = html;
