@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210220000">
+<meta name="pips-build" content="20261210230000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -450,14 +450,12 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
 <div class="veil" id="setup" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <h3 id="setupTitle">New game</h3>
-    <p>Play the computer, play a friend on their own phone (online), practice solo, or pass one device around. Highest total after thirteen rounds wins.</p>
+    <p>Play the computer, play a friend on their own phone (online), practice solo, or take turns with a friend on one phone. Highest total after thirteen rounds wins.</p>
     <div class="seg" id="seg" role="radiogroup" aria-label="Number of players">
       <button role="radio" aria-checked="true" data-n="bot">CPU<small>vs computer</small></button>
       <button role="radio" aria-checked="false" data-n="online">2<small>online</small></button>
       <button role="radio" aria-checked="false" data-n="1">1<small>solo</small></button>
-      <button role="radio" aria-checked="false" data-n="2">2<small>players</small></button>
-      <button role="radio" aria-checked="false" data-n="3">3<small>players</small></button>
-      <button role="radio" aria-checked="false" data-n="4">4<small>players</small></button>
+      <button role="radio" aria-checked="false" data-n="2">2<small>one phone</small></button>
     </div>
     <div class="row">
       <button class="ghost" id="setupCancel">Keep playing</button>
@@ -606,7 +604,10 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     if (tray) tray.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button, a, input')) e.preventDefault(); }, { passive: false });
     document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   })();
-  let state, rolling = false, hintIdx = [], pickN = store.get('pips-mode', 'bot'), botActing = false, botMsg = '', gameId = 0, settleWaiters = [];
+  // game modes: vs computer, online, solo, or two players sharing one phone (3 and 4 players were removed:
+  // the scorecard has no room for them on a phone)
+  const okMode = m => ['bot', 'online', '1', '2'].includes(String(m)) ? String(m) : 'bot';
+  let state, rolling = false, hintIdx = [], pickN = okMode(store.get('pips-mode', 'bot')), botActing = false, botMsg = '', gameId = 0, settleWaiters = [];
   const isBot = () => !!(state && !state.over && state.players[state.cur].bot);
   // ---- online (two phones, peer-to-peer) ----
   const net = { peer: null, conn: null, me: 0, code: null, connected: false, lastSend: 0, moving: false, retry: null, targets: [], lastRecv: 0, resuming: false, hostTimer: null };
@@ -1940,6 +1941,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
   });
 
   function startGame(mode) {
+    if (mode !== 'online') mode = okMode(mode);
     gameId++; botActing = false; botMsg = ''; settleWaiters = [];
     state = newState(mode);
     hintIdx = []; rolling = false;
