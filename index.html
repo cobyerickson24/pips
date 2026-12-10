@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210233000">
+<meta name="pips-build" content="20261210234000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -459,7 +459,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     <div class="seg modes" id="seg" role="radiogroup" aria-label="Game mode">
       <button role="radio" aria-checked="true" data-n="bot"><b>vs Computer</b><small>Play against the computer</small></button>
       <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Send a link to a friend on their own phone</small></button>
-      <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; play</b><small>Two players take turns on this phone</small></button>
+      <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; Play</b><small>Two players take turns on this phone</small></button>
       <button role="radio" aria-checked="false" data-n="1"><b>Solo</b><small>Practice on your own and chase a high score</small></button>
     </div>
     <div class="row">
@@ -1696,7 +1696,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     const p = state.players[state.cur], multi = state.players.length > 1;
     $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>Computer</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
     $('round').textContent = state.round;
-    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : 'Pass & play';
+    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : 'Pass & Play';
     $('modeBtn').title = 'Change mode (starts a new game)';
     const tots = state.players.map(pl => totals(pl).total), lead = Math.max(...tots);
     $('board').hidden = !multi;
