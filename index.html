@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261210234000">
+<meta name="pips-build" content="20261210235000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -342,6 +342,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .sw button { border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--muted); min-width: 0; }
 .sw i { width: 40px; height: 40px; border-radius: 11px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 4px 10px -4px rgba(0,0,0,.7); position: relative; display: block; }
 .sw .felt i { border-radius: 50%; }
+.sw .felt i::after { display: none; }
 .sw i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--pip, transparent); }
 .sw button[aria-checked="true"] { color: var(--brass); }
 .sw button[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 4px var(--brass); }
@@ -636,13 +637,13 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     jade:     { name: 'Jade',     face: ['#7fd3ab', '#2b8c63', '#11503a'], pip: ['#ffffff', '#e0ece4'], one: ['#ffffff', '#e0ece4'], rim: 'rgba(0,40,20,.3)' },
     onyx:     { name: 'Onyx',     face: ['#4a4e57', '#24262c', '#0c0d10'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
   };
-  // felt colors: cloth, the glow in the middle, and the empty hold pockets
+  // felt colors: cloth, the glow in the middle, the empty hold pockets, and the swatch in Settings (as it looks lit in the tray)
   const FELT = {
-    navy:     { name: 'Navy',     base: '#11243a', glow: '90,140,190', pocket: 0x0f2033 },
-    green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', pocket: 0x0e2c1e },
-    burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', pocket: 0x300f14 },
-    charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', pocket: 0x181a1e },
-    plum:     { name: 'Plum',     base: '#2a1a3e', glow: '160,110,210', pocket: 0x21142f },
+    navy:     { name: 'Navy',     base: '#11243a', glow: '90,140,190', pocket: 0x0f2033, sw: ['#2b4560', '#1c2c3e'] },
+    green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', pocket: 0x0e2c1e, sw: ['#2a6e40', '#1b4c2b'] },
+    burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', pocket: 0x300f14, sw: ['#7a2629', '#521a1c'] },
+    charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', pocket: 0x181a1e, sw: ['#45453f', '#2d2d2b'] },
+    plum:     { name: 'Plum',     base: '#2a1a3e', glow: '160,110,210', pocket: 0x21142f, sw: ['#573569', '#38224a'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
   if (!FELT[settings.felt]) settings.felt = 'navy';
@@ -1863,7 +1864,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
     $(id).innerHTML = Object.entries(list).map(([k, t]) => `<button role="radio" data-v="${k}" class="${key}" aria-label="${t.name}"><i style="${look(t)}"></i>${t.name}</button>`).join('');
   };
   swatch('diceSw', DICE, 'dice', t => `background: radial-gradient(circle at 35% 30%, ${t.face[0]}, ${t.face[1]} 60%, ${t.face[2]}); --pip: ${t.pip[1]}`);
-  swatch('feltSw', FELT, 'felt', t => `background: radial-gradient(circle at 50% 45%, rgba(${t.glow},.25), ${t.base} 70%)`);
+  swatch('feltSw', FELT, 'felt', t => `background: radial-gradient(circle at 45% 40%, ${t.sw[0]}, ${t.sw[1]} 75%)`);
   function syncSettings() {
     $('soundBtn').textContent = muted ? 'Off' : 'On';
     $('soundBtn').setAttribute('aria-pressed', String(!muted));
