@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211000000">
+<meta name="pips-build" content="20261211010000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -629,12 +629,12 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
   // Settings page choices, kept on this device
   const settings = Object.assign({ volume: 0.8, text: 'm', level: 'pro', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
   const saveSettings = () => store.set('pips-settings', settings);
-  // dice colors: face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
+  // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   const DICE = {
     ivory:    { name: 'Ivory',    face: ['#fffbf3', '#f1e7d3', '#cbb995'], pip: ['#454a58', '#14161c'], one: ['#d9584a', '#8e2219'], rim: 'rgba(255,255,255,.7)' },
-    ruby:     { name: 'Ruby',     face: ['#f0727a', '#c42a35', '#6e1219'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)' },
-    sapphire: { name: 'Sapphire', face: ['#6f9fe6', '#2457a8', '#0f2a5c'], pip: ['#ffffff', '#dfe6f0'], one: ['#ffffff', '#dfe6f0'], rim: 'rgba(0,10,40,.35)' },
-    jade:     { name: 'Jade',     face: ['#7fd3ab', '#2b8c63', '#11503a'], pip: ['#ffffff', '#e0ece4'], one: ['#ffffff', '#e0ece4'], rim: 'rgba(0,40,20,.3)' },
+    ruby:     { name: 'Red',      face: ['#a6484a', '#840103', '#490102'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#c25252', '#ad1818', '#680e0e'] },
+    sapphire: { name: 'Blue',     face: ['#475a99', '#001a72', '#000e3f'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,10,40,.35)', sw: ['#5173b5', '#17449c', '#0e295e'] },
+    jade:     { name: 'Aqua',     face: ['#488c91', '#015f66', '#013438'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#5db2ac', '#279991', '#175c57'] },
     onyx:     { name: 'Onyx',     face: ['#4a4e57', '#24262c', '#0c0d10'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
   };
   // felt colors: cloth, the glow in the middle, the empty hold pockets, and the swatch in Settings (as it looks lit in the tray)
@@ -1863,7 +1863,7 @@ html[data-text="xl"] .sheet, html[data-text="xl"] .msg, html[data-text="xl"] .se
   const swatch = (id, list, key, look) => {
     $(id).innerHTML = Object.entries(list).map(([k, t]) => `<button role="radio" data-v="${k}" class="${key}" aria-label="${t.name}"><i style="${look(t)}"></i>${t.name}</button>`).join('');
   };
-  swatch('diceSw', DICE, 'dice', t => `background: radial-gradient(circle at 35% 30%, ${t.face[0]}, ${t.face[1]} 60%, ${t.face[2]}); --pip: ${t.pip[1]}`);
+  swatch('diceSw', DICE, 'dice', t => { const f = t.sw || t.face; return `background: radial-gradient(circle at 35% 30%, ${f[0]}, ${f[1]} 60%, ${f[2]}); --pip: ${t.pip[1]}`; });
   swatch('feltSw', FELT, 'felt', t => `background: radial-gradient(circle at 45% 40%, ${t.sw[0]}, ${t.sw[1]} 75%)`);
   function syncSettings() {
     $('soundBtn').textContent = muted ? 'Off' : 'On';
