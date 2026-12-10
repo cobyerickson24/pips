@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211070000">
+<meta name="pips-build" content="20261211080000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -877,8 +877,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     scene.fog = new THREE.Fog(0x0e141c, 22, 40);
     camera = new THREE.PerspectiveCamera(36, 4 / 3, 0.1, 100);
 
-    scene.add(new THREE.HemisphereLight(0xffe6c8, 0x14161e, 0.55));
-    const key = new THREE.DirectionalLight(0xffd9a8, 1.25);
+    scene.add(new THREE.HemisphereLight(0xffe6c8, 0x2a2c34, 0.85));
+    const key = new THREE.DirectionalLight(0xffd9a8, 0.95);
     key.position.set(-4, 14, 7); key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 45 });
