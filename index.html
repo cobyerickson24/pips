@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211120000">
+<meta name="pips-build" content="20261211130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1992,10 +1992,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   // How the two phones find a path to each other. STUN finds a direct route; a TURN relay carries the
   // game when no direct route exists (common on cellular data). The relay PeerJS ships with no longer
-  // exists, so add working relay entries from a TURN provider's dashboard to RELAY.
-  const RELAY = [];
+  // exists, so this uses Metered's relay (metered.ca, workspace "pips", credential "Pips"). The username and
+  // password are necessarily public in a web page; the credential is only good for relaying on this account.
+  const TURN_USER = '0079dca545f0bd4f0553a4ec', TURN_PASS = 'QeoBX2lRKZPr1Iho';
+  const RELAY = [
+    'turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp',
+    'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp',
+  ].map(urls => ({ urls, username: TURN_USER, credential: TURN_PASS }));
   const ICE = {
-    iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...RELAY],
+    iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478', 'stun:stun.relay.metered.ca:80'] }, ...RELAY],
     iceTransportPolicy: new URLSearchParams(location.search).has('relay') && RELAY.length ? 'relay' : 'all', // ?relay forces the relay, for testing
   };
   const peerOpts = () => ({ config: ICE, debug: 0 });
