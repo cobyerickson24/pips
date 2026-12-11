@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211150000">
+<meta name="pips-build" content="20261211160000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -653,13 +653,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     jade:     { name: 'Aqua',     face: ['#47898f', '#005b64', '#003237'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#5db2ac', '#279991', '#175c57'] },
     onyx:     { name: 'Onyx',     face: ['#4a4e57', '#24262c', '#0c0d10'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
   };
-  // felt colors: cloth, the glow in the middle, the empty hold pockets, and the swatch in Settings (as it looks lit in the tray)
+  // felt colors: cloth (also the hold pockets), the glow in the middle, and the swatch in Settings (as it looks lit in the tray)
   const FELT = {
-    navy:     { name: 'Navy',     base: '#11243a', glow: '90,140,190', pocket: 0x0f2033, sw: ['#2b4560', '#1c2c3e'] },
-    green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', pocket: 0x0e2c1e, sw: ['#2a6e40', '#1b4c2b'] },
-    burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', pocket: 0x300f14, sw: ['#7a2629', '#521a1c'] },
-    charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', pocket: 0x181a1e, sw: ['#45453f', '#2d2d2b'] },
-    camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', pocket: 0x3a3024, sw: ['#8e7048', '#6e5434'] },
+    navy:     { name: 'Navy',     base: '#11243a', glow: '90,140,190', sw: ['#2b4560', '#1c2c3e'] },
+    green:    { name: 'Green',    base: '#133a27', glow: '90,190,130', sw: ['#2a6e40', '#1b4c2b'] },
+    burgundy: { name: 'Burgundy', base: '#3e1319', glow: '200,90,100', sw: ['#7a2629', '#521a1c'] },
+    charcoal: { name: 'Charcoal', base: '#1f2226', glow: '150,160,170', sw: ['#45453f', '#2d2d2b'] },
+    camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', sw: ['#8e7048', '#6e5434'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
   if (!['s', 'm', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
@@ -928,7 +928,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     })();
     for (let i = 0; i < 5; i++) {
       const slot = new THREE.Group();
-      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].pocket), roughness: 1 }));
+      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].base), roughness: 1 }));
       pocketMats.push(pocket.material);
       pocket.rotation.x = -Math.PI / 2; pocket.position.y = 0.081; pocket.receiveShadow = true;
       const edge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({ color: 0xdcab55, transparent: true, opacity: .3, depthWrite: false }));
@@ -1078,7 +1078,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     meshes.forEach(m => m.material.forEach((mt, k) => { old.add(mt.map); mt.map = tex[FACE_VALS[k]]; mt.needsUpdate = true; }));
     old.forEach(t => t && t.dispose());
     if (feltSize) { if (trayMats.felt.map) trayMats.felt.map.dispose(); trayMats.felt.map = feltMatTexture(feltSize[0], feltSize[1]); trayMats.felt.needsUpdate = true; }
-    pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].pocket)));
+    pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].base)));
   }
   function buildTray(t) {
     tray = t;
