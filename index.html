@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211140000">
+<meta name="pips-build" content="20261211150000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -290,6 +290,10 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .invlink .ghost { flex: none; border-radius: 10px; padding: 0 14px; font-size: 13px; min-width: 72px; }
 .invlink .ghost.done { border-color: var(--brass); color: var(--brass); }
 .invlink input { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 16px; /* 16px+ or iPhone zooms in on focus */ color: var(--text); background: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+.code { display: flex; justify-content: center; gap: 6px; margin: 2px 0 14px; }
+.code span { width: 44px; height: 54px; display: grid; place-items: center; border-radius: 10px; background: var(--ink); box-shadow: inset 0 0 0 1px rgba(220,171,85,.35); font-family: var(--mono); font-weight: 700; font-size: 28px; color: var(--brass); }
+.codeIn { width: 100%; font-family: var(--mono); font-weight: 700; font-size: 30px; letter-spacing: .4em; text-align: center; text-transform: uppercase; padding: 12px 0 12px .4em; margin: 0 0 12px; color: var(--brass); background: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
+.codeIn:focus { outline: none; border-color: var(--brass); }
 .invstatus { font-size: 13px; color: var(--brass) !important; display: flex; align-items: center; gap: 8px; }
 .invstatus::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.2s ease-in-out infinite; flex: none; }
 .invstatus.err { color: var(--zero) !important; }
@@ -456,7 +460,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <p>How do you want to play?</p>
     <div class="seg modes" id="seg" role="radiogroup" aria-label="Game mode">
       <button role="radio" aria-checked="true" data-n="bot"><b>vs Computer</b><small>Play against the computer</small></button>
-      <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Send a link to a friend on their own phone</small></button>
+      <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Start a game and invite a friend on their own phone</small></button>
+      <button role="radio" aria-checked="false" data-n="join"><b>Join a game</b><small>Enter the code from a friend&#x2019;s screen</small></button>
       <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; Play</b><small>Two players take turns on this phone</small></button>
       <button role="radio" aria-checked="false" data-n="1"><b>Solo</b><small>Practice on your own and chase a high score</small></button>
     </div>
@@ -467,10 +472,24 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   </div>
 </div>
 
+<div class="veil" id="joinDlg" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <h3 id="joinTitle">Join a game</h3>
+    <p>Enter the code on your friend&#x2019;s screen.</p>
+    <input class="codeIn" id="joinCode" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="go" aria-label="Game code" placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;">
+    <p class="invstatus err" id="joinErr" hidden></p>
+    <div class="row">
+      <button class="ghost" id="joinCancel">Cancel</button>
+      <button class="roll" id="joinGo" disabled>Join</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil" id="invite" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
     <h3 id="inviteTitle">Play a friend online</h3>
     <p id="inviteText">Send this link to your opponent. The game starts as soon as they open it on their phone.</p>
+    <div class="code" id="inviteCode" hidden aria-label="Game code"></div>
     <div class="invlink" id="inviteBox" hidden><input id="inviteLink" readonly aria-label="Invite link"><button class="ghost" id="inviteCopy" type="button">Copy</button></div>
     <p class="invstatus" id="inviteStatus">Setting up a game room&#x2026;</p>
     <div class="row">
@@ -1873,7 +1892,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   addEventListener('keydown', () => { usingKeys = true; }, true);
   addEventListener('pointerdown', () => { usingKeys = false; }, true);
   function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
-  const anyOpen = () => !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  const anyOpen = () => !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
   $('rollBtn').addEventListener('click', () => doThrow());
   $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
@@ -1928,7 +1947,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('setupCancel').textContent = state.over ? 'Close' : 'Keep playing';
     $('setup').hidden = false; kbFocus($('setupGo'));
   }
-  function syncSeg() { [...$('seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.n === String(pickN)))); }
+  function syncSeg() { [...$('seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.n === String(pickN)))); $('setupGo').textContent = pickN === 'join' ? 'Next' : 'Start game'; }
   $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pickN = b.dataset.n; syncSeg(); } });
   $('newBtn').addEventListener('click', openSetup);
   $('modeBtn').addEventListener('click', openSetup);
@@ -1936,9 +1955,29 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('setupGo').addEventListener('click', () => {
     $('setup').hidden = true;
     if (pickN === 'online') { hostGame(); return; }
+    if (pickN === 'join') { openJoin(); return; }
     store.set('pips-mode', pickN); leaveOnline(); startGame(pickN);
   });
   $('overAgain').addEventListener('click', () => { $('over').hidden = true; startGame(state.mode); });
+  // ---- join with a code ----
+  const cleanCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  function openJoin() {
+    $('joinCode').value = ''; $('joinErr').hidden = true; $('joinGo').disabled = true;
+    $('joinDlg').hidden = false;
+    setTimeout(() => $('joinCode').focus(), 50);
+  }
+  $('joinCode').addEventListener('input', e => {
+    const v = cleanCode(e.target.value); if (e.target.value !== v) e.target.value = v;
+    $('joinErr').hidden = true; $('joinGo').disabled = v.length !== 5;
+  });
+  $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('joinGo').disabled) $('joinGo').click(); });
+  $('joinCancel').addEventListener('click', () => { $('joinDlg').hidden = true; });
+  $('joinGo').addEventListener('click', () => {
+    const code = cleanCode($('joinCode').value);
+    if (code.length !== 5 || [...code].some(ch => !ALPH.includes(ch))) { $('joinErr').textContent = 'That doesn\u2019t look like a game code. Check the letters and try again.'; $('joinErr').hidden = false; return; }
+    $('joinCode').blur(); $('joinDlg').hidden = true;
+    leaveOnline(); joinGame(code);
+  });
   $('inviteCancel').addEventListener('click', () => { $('invite').hidden = true; if (!net.connected) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); } });
   // Copy button next to the invite link. Clipboard API first; the select-and-copy fallback covers older browsers.
   $('inviteCopy').addEventListener('click', async () => {
@@ -1962,7 +2001,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { ['setup', 'rules', 'stats', 'settings'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { ['setup', 'rules', 'stats', 'settings', 'joinDlg'].forEach(id => $(id).hidden = true); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
@@ -2089,8 +2128,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     net.me = 0;
     startGame('online');
     $('inviteTitle').textContent = 'Play a friend online';
-    $('inviteText').textContent = 'Send this link to your opponent. The game starts as soon as they open it on their phone.';
-    $('inviteBox').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Cancel';
+    $('inviteText').textContent = 'Your friend taps New game \u2192 Join a game and enters this code, or you can send them the link.';
+    $('inviteBox').hidden = true; $('inviteCode').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Cancel';
     inviteStatus('Setting up a game room\u2026');
     $('invite').hidden = false;
     try { await loadPeer(); } catch (e) { inviteStatus('Could not load the online service. Check your connection and try again.', true); return; }
@@ -2109,6 +2148,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (resume) { render(); return; }
       const url = location.origin + location.pathname + '?join=' + code;
       $('inviteLink').value = url;
+      $('inviteCode').innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); $('inviteCode').hidden = false;
       $('inviteBox').hidden = false; $('inviteShare').hidden = false;
       inviteStatus('Waiting for your opponent to join\u2026');
     });
@@ -2150,7 +2190,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else {
       $('inviteTitle').textContent = 'Joining game';
       $('inviteText').textContent = 'Connecting to your opponent\u2019s phone\u2026';
-      $('inviteBox').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Play on my own';
+      $('inviteBox').hidden = true; $('inviteCode').hidden = true; $('inviteShare').hidden = true; $('inviteCancel').textContent = 'Play on my own';
       inviteStatus('Connecting\u2026');
       $('invite').hidden = false;
     }
@@ -2163,7 +2203,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (net.peer !== peer) return;
       if (e.type === 'peer-unavailable') {
         if (net.resuming || net.retry) { retryJoin(); return; } // the host's app is closed: keep knocking quietly
-        inviteStatus('That game isn\u2019t open anymore. Ask your opponent to send a new link.', true);
+        inviteStatus('No open game with code ' + code + '. Check the code, or ask your friend to start a new game.', true);
       } else if (net.resuming || net.retry) retryJoin();
       else inviteStatus('Connection problem (' + e.type + '). Try reloading.', true);
     });
