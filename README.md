@@ -11,15 +11,15 @@ A five-dice scoring game (Yahtzee-style) with real 3D physics dice, built as a s
 - **Computer opponent** that weighs each scoring box against its expected value.
 - **Solo and pass-and-play** for up to 4 players on one device.
 - **Installable and offline.** Add it to the home screen on iPhone or Android; a service worker loads the newest version when online and the saved copy when offline. Games in progress survive closing the app.
-- **Stats** for high scores, averages, Yahtzees and record against the computer.
+- **Stats** for high scores, averages, Pips (five of a kind) and record against the computer.
 
 ## Rules in brief
 
 Thirteen rounds, up to three throws a turn. Hold any dice between throws, then score the result in one empty box.
 
 - **Upper section:** Ones through Sixes score the sum of that number. 63 or more earns a +35 bonus.
-- **Lower section:** 3 and 4 of a kind (sum of all dice), Full house 25, Small straight 30, Large straight 40, Yahtzee 50, Chance (any sum).
-- **Extra Yahtzees** score +100 each once the Yahtzee box holds 50, and act as a joker.
+- **Lower section:** 3 and 4 of a kind (sum of all dice), Full house 25, Small straight 30, Large straight 40, Pips (five of a kind) 50, Chance (any sum).
+- **Extra Pips** score +100 each once the Pips box holds 50, and act as a joker.
 
 ## How it's built
 
