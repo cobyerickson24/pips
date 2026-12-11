@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211110000">
+<meta name="pips-build" content="20261211120000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -253,7 +253,7 @@ button { font: inherit; color: inherit; }
 .glyph { width: 18px; flex: none; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--brass-deep); }
 td.v { text-align: center !important; font-family: var(--mono); font-size: 15px; font-weight: 700; }
 td.v.cur { background: rgba(220,171,85,.035); }
-td.v .zero { color: var(--zero); opacity: .75; }
+td.v .zero { color: var(--zero); opacity: .95; }
 td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
@@ -262,7 +262,7 @@ td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1
 tr.cat.pick td { background: rgba(220,171,85,.14) !important; }
 tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-style: solid; animation: pickPulse .7s ease-in-out infinite alternate; }
 @keyframes pickPulse { from { box-shadow: 0 0 0 0 rgba(220,171,85,.0); } to { box-shadow: 0 0 0 4px rgba(220,171,85,.35); } }
-.pot.z { color: rgba(210,122,102,.45); border-color: rgba(210,122,102,.22); background: transparent; } /* faded: a zero you could take, vs. a zero already scored */
+.pot.z { color: rgba(210,122,102,.62); border-color: rgba(210,122,102,.3); background: transparent; } /* faded: a zero you could take, vs. a zero already scored */
 .pot.z:hover, .pot.z:focus-visible { background: var(--zero); color: #1d1505; }
 .lock { color: #4a5868; font-size: 12px; }
 .sheet tr.sub td { height: 34px; color: var(--muted); font-size: 12.5px; }
