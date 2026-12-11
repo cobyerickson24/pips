@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211130000">
+<meta name="pips-build" content="20261211140000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -544,8 +544,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <li><b>Hold dice between throws.</b> <span>Click a die in the tray (or below it) and it moves to the rail. Click it again to put it back.</span></li>
       <li><b>Then score one box.</b> <span>Every box gets used once, even for zero. Thirteen turns, thirteen boxes.</span></li>
       <li><b>Upper section:</b> <span>add up the dice showing that number. Reach 63 for a +35 bonus.</span></li>
-      <li><b>Lower section:</b> <span>three or four of a kind score the sum of all dice. Full house 25, small straight 30, large straight 40, Yahtzee (five of a kind) 50. Chance is any sum.</span></li>
-      <li><b>Extra Yahtzee:</b> <span>+100 if you already scored 50 there. It then acts as a joker: use its upper box if open, otherwise any lower box at full value.</span></li>
+      <li><b>Lower section:</b> <span>three or four of a kind score the sum of all dice. Full house 25, small straight 30, large straight 40, Pips (five of a kind) 50. Chance is any sum.</span></li>
+      <li><b>Extra Pips:</b> <span>+100 if you already scored 50 there. It then acts as a joker: use its upper box if open, otherwise any lower box at full value.</span></li>
     </ul>
     <div class="row"><button class="roll" id="rulesClose">Got it</button></div>
   </div>
@@ -571,7 +571,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     { id:'full',   label:'Full house', s:'Full house',      note:'25',  g:'FH' },
     { id:'small',  label:'Small straight', s:'Sm. straight',  note:'30',  g:'4\u2192' },
     { id:'large',  label:'Large straight', s:'Lg. straight',  note:'40',  g:'5\u2192' },
-    { id:'five',   label:'Yahtzee', s:'Yahtzee',  note:'50',  g:'5\u00d7' },
+    { id:'five',   label:'Pips', s:'Pips',  note:'50',  g:'5\u00d7' },
     { id:'chance', label:'Chance',          note:'sum', g:'?' },
   ];
   const LOWER = CATS.filter(c => !c.n).map(c => c.id);
@@ -1394,9 +1394,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (trayPending && renderer) { buildTray(trayPending); trayPending = null; keepDiceInside(); lastFit = ''; fit(); }
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
-      flash(p.scores.five === 50 ? 'Yahtzee again! +100' : 'Yahtzee!');
+      flash(p.scores.five === 50 ? 'Pips again! +100' : 'Pips!');
       if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); }
-      // a first Yahtzee always belongs in the Yahtzee box: fill it in for the player after the celebration
+      // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
         const g = gameId;
         setTimeout(() => { if (g === gameId && state.players[state.cur] === p && state.rolled && !rolling && p.scores.five === null) commit('five'); }, 1400);
@@ -1485,7 +1485,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   /* ================= stats ================= */
   // Kept on this device only. Counts games vs the computer, online games and solo games (pass-and-play
   // games have no single "you", so they are left out).
-  const freshMode = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, counted: 0 }); // counted: games with bonus/Yahtzee tracked
+  const freshMode = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, counted: 0 }); // counted: games with bonus/Pips tracked
   const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
   function loadStats() {
     const saved = store.get('pips-stats', {}), s = Object.assign(freshStats(), saved);
@@ -1544,7 +1544,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         <li><span>Online record</span><b>${onN ? rec(o) : '\u2014'}</b></li>
         <li><span>Solo games</span><b>${s.by['1'].games}</b></li>
         <li><span>Upper bonus earned</span><b>${s.bonus} of ${s.games} \u00b7 ${pct(s.bonus, s.games)}</b></li>
-        <li><span>Yahtzees scored</span><b>${s.fives}</b></li>
+        <li><span>Pips scored</span><b>${s.fives}</b></li>
       </ul>${recent(s.recent)}`;
     } else {
       const mode = statsTab, m = s.by[mode], r = mode === 'bot' ? c : o, n = r.w + r.l + r.t;
@@ -1558,7 +1558,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <ul class="facts">
         ${mode === 'bot' ? `<li><span>Win streak</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>` : ''}
         <li><span>Upper bonus earned</span><b>${m.counted ? m.bonus + ' of ' + m.counted + ' \u00b7 ' + pct(m.bonus, m.counted) : '\u2014'}</b></li>
-        <li><span>Yahtzees scored</span><b>${m.counted ? m.fives : '\u2014'}</b></li>
+        <li><span>Pips scored</span><b>${m.counted ? m.fives : '\u2014'}</b></li>
       </ul>${recent(s.recent.filter(g => g.m === mode))}`;
     }
     $('statsBody').innerHTML = html;
@@ -1796,7 +1796,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <tr class="sub"><td>Bonus +35</td>${T.map(t => `<td class="v ${t.bonus ? 'got' : ''}">${t.bonus ? '+35' : '\u2014'}</td>`).join('')}</tr>
       <tr class="sec"><td colspan="${cols}">Lower</td></tr>
       ${CATS.filter(c => !c.n).map(row).join('')}
-      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Yahtzee +100</td>${state.players.map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
+      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Pips +100</td>${state.players.map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
       <tr class="grand"><td>Total</td>${T.map(t => `<td class="v">${t.total}</td>`).join('')}</tr>
     </tbody>`;
   }
@@ -2213,7 +2213,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       });
       railLayout();
     }
-    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Yahtzee!' : 'Opponent Yahtzee!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
+    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Pips!' : 'Opponent rolled Pips!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
     if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
     if (!wasOver && state.over) finish();
     if (!state.over && !$('over').hidden) $('over').hidden = true;
