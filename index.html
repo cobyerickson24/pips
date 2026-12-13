@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214110000">
+<meta name="pips-build" content="20261214113000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1945,7 +1945,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     fitMsg(msgEl); fitSeats();
 
     // player names sit on the "Upper" line (no separate header row)
-    const names = state.players.map((pl, i) => `<td class="p ${i === state.cur && !state.over ? 'cur' : ''}">${shortOf(i)}</td>`).join('');
+    // column order: online, each phone shows its own player (YOU) in the first column
+    const order = state.players.map((_, i) => i); if (online() && net.me) order.sort((a, b) => (b === net.me) - (a === net.me));
+    const names = order.map(i => `<td class="p ${i === state.cur && !state.over ? 'cur' : ''}">${shortOf(i)}</td>`).join('');
     const cell = (id, i) => {
       const pl = state.players[i], val = pl.scores[id], isCur = i === state.cur && !state.over;
       const cls = 'v' + (isCur ? ' cur' : '');
@@ -1962,9 +1964,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const row = c => {
       const live = L && (c.id in L.scores);
       const icon = c.n ? `<span class="mini">${pipCells(c.n, 'i')}</span>` : `<span class="glyph">${c.g}</span>`;
-      return `<tr class="cat ${live ? 'live' : ''} ${botPick === c.id && p.bot ? 'pick' : ''}" data-cat="${c.id}"><td><span class="lab">${icon}<b><span class="l">${c.label}</span><span class="s">${c.s || c.label}</span></b><small>${c.note}</small></span></td>${state.players.map((_, i) => cell(c.id, i)).join('')}</tr>`;
+      return `<tr class="cat ${live ? 'live' : ''} ${botPick === c.id && p.bot ? 'pick' : ''}" data-cat="${c.id}"><td><span class="lab">${icon}<b><span class="l">${c.label}</span><span class="s">${c.s || c.label}</span></b><small>${c.note}</small></span></td>${order.map(i => cell(c.id, i)).join('')}</tr>`;
     };
-    const T = state.players.map(totals), cols = 1 + state.players.length;
+    const T = order.map(i => totals(state.players[i])), cols = 1 + state.players.length;
     $('sheet').innerHTML = `<tbody>
       <tr class="sec first"><td>Upper<span>bonus at 63</span></td>${names}</tr>
       ${CATS.filter(c => c.n).map(row).join('')}
@@ -1972,7 +1974,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <tr class="sub"><td>Bonus +35</td>${T.map(t => `<td class="v ${t.bonus ? 'got' : ''}">${t.bonus ? '+35' : '\u2014'}</td>`).join('')}</tr>
       <tr class="sec"><td colspan="${cols}">Lower</td></tr>
       ${CATS.filter(c => !c.n).map(row).join('')}
-      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Pips +100</td>${state.players.map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
+      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Pips +100</td>${order.map(i => state.players[i]).map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
       <tr class="grand"><td>Total</td>${T.map(t => `<td class="v">${t.total}</td>`).join('')}</tr>
     </tbody>`;
   }
