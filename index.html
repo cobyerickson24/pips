@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213200000">
+<meta name="pips-build" content="20261213210000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -359,7 +359,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .sw button { border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--muted); min-width: 0; }
 .sw i { width: 40px; height: 40px; border-radius: 11px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 4px 10px -4px rgba(0,0,0,.7); position: relative; display: block; }
 .sw .felt i { border-radius: 50%; }
-.sw .felt i::after { display: none; }
+.sw .felt i::after, .sw .wood i::after { display: none; }
+.sw .wood i { filter: brightness(1.45) saturate(1.1); }
 .sw i::after { content: ""; position: absolute; inset: 8px; background: radial-gradient(circle at 14% 14%, var(--pip) 2.7px, transparent 3.2px), radial-gradient(circle at 86% 14%, var(--pip) 2.7px, transparent 3.2px), radial-gradient(circle at 50% 50%, var(--pip) 2.7px, transparent 3.2px), radial-gradient(circle at 14% 86%, var(--pip) 2.7px, transparent 3.2px), radial-gradient(circle at 86% 86%, var(--pip) 2.7px, transparent 3.2px); } /* a five, like the logo */
 .sw button[aria-checked="true"] { color: var(--brass); }
 .sw button[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--lacquer), 0 0 0 4px var(--brass); }
@@ -558,6 +559,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="set-h">Felt <b id="feltName"></b></div>
       <div class="sw" id="feltSw" role="radiogroup" aria-label="Felt color"></div>
     </div>
+    <div class="set">
+      <div class="set-h">Wood <b id="woodName"></b></div>
+      <div class="sw" id="woodSw" role="radiogroup" aria-label="Wood"></div>
+    </div>
     <div class="row"><button class="roll" id="setClose">Done</button></div>
   </div>
 </div>
@@ -683,6 +688,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   if (!DICE[settings.dice]) settings.dice = 'ivory';
   if (!['s', 'm', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
   if (settings.felt === 'plum') settings.felt = 'camel'; // Plum was replaced by Camel
+  // wood for the tray (light/dark: early and late growth-ring colors; N: rings across a tile; cath: flat-sawn arches; ribbon: quartersawn sheen)
+  const WOOD = {
+    walnut:   { name: 'Walnut',   light: [74, 48, 31], dark: [28, 16, 9], N: 22, warp: 1.6, warpF: [2, 3], cath: 0,   ring: .75, pores: .45, blotch: .34, ribbon: 0, tint: [70, 50, 52] },
+    oak:      { name: 'Oak',      light: [118, 82, 50], dark: [58, 36, 20], N: 16, warp: .7, warpF: [2, 2], cath: 1, ring: .7, pores: .6, blotch: .18, ribbon: 0, tint: null },
+    mahogany: { name: 'Mahogany', light: [80, 36, 22], dark: [38, 14, 8], N: 40, warp: .5, warpF: [1, 2], cath: 0,   ring: .3, pores: .35, blotch: .12, ribbon: .9, tint: null },
+    rosewood: { name: 'Rosewood', light: [70, 32, 20], dark: [16, 7, 5], N: 30, warp: 1.4, warpF: [2, 4], cath: 0,   ring: .75, pores: .3, blotch: .2, ribbon: 0, tint: [42, 20, 15] },
+    classic: { name: 'Classic', classic: true },
+  };
+  if (!WOOD[settings.wood]) settings.wood = 'walnut';
   if (!FELT[settings.felt]) settings.felt = 'navy';
   document.documentElement.dataset.text = settings.text;
   let best = store.get('pips-best', null);
@@ -942,9 +956,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       wall: new THREE.MeshStandardMaterial({ color: 0x1d2c3e, roughness: .35, metalness: .2 }),
       brass: new THREE.MeshStandardMaterial({ color: 0xdcab55, roughness: .3, metalness: .85 }),
       rail: null, // set below (walnut, like the frame)
-      wood: new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xffffff, roughness: .38, metalness: .05 }),
+      wood: new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xffffff, roughness: .42, metalness: .04 }),
     };
-    trayMats.rail = trayMats.wood;
+    trayMats.rail = trayMats.wood; trayMats.wood.userData.kind = settings.wood;
     // hold shelf: five die-shaped pockets with a brass outline; a held die's pocket glows warm
     const P = 0.9, edgeShape = rrShape(P, P, 0.16); edgeShape.holes.push(rrShape(P - 0.05, P - 0.05, 0.14));
     const pocketGeo = new THREE.ShapeGeometry(rrShape(P, P, 0.16), 8), edgeGeo = new THREE.ShapeGeometry(edgeShape, 8);
@@ -1041,20 +1055,88 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     sh.lineTo(x, y + rl); sh.quadraticCurveTo(x, y, x + rl, y);
     return sh;
   }
-  function woodTexture() {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
-    g.fillStyle = '#3a2417'; g.fillRect(0, 0, 1024, 256);
-    for (let i = 0; i < 180; i++) { // long wavy grain lines
-      const y0 = Math.random() * 256, amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
-      g.strokeStyle = Math.random() < .5 ? `rgba(20,10,5,${.15 + Math.random() * .25})` : `rgba(120,74,44,${.08 + Math.random() * .18})`;
-      g.lineWidth = .6 + Math.random() * 2.2;
-      g.beginPath();
-      for (let x = 0; x <= 1024; x += 16) { const y = y0 + Math.sin(x * f + ph) * amp; x ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke();
-    }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.3, 1.2); t.anisotropy = 4;
+  function woodTexture(kind = settings.wood) {
+    let t;
+    if (WOOD[kind].classic) {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+      g.fillStyle = '#3a2417'; g.fillRect(0, 0, 1024, 256);
+      for (let i = 0; i < 180; i++) { // long wavy grain lines
+        const y0 = Math.random() * 256, amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
+        g.strokeStyle = Math.random() < .5 ? `rgba(20,10,5,${.15 + Math.random() * .25})` : `rgba(120,74,44,${.08 + Math.random() * .18})`;
+        g.lineWidth = .6 + Math.random() * 2.2;
+        g.beginPath();
+        for (let x = 0; x <= 1024; x += 16) { const y = y0 + Math.sin(x * f + ph) * amp; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      t = new THREE.CanvasTexture(c); t.repeat.set(0.3, 1.2);
+    } else { t = new THREE.CanvasTexture(woodCanvas(kind, 1024, 512)); t.repeat.set(1 / 6, 1 / 3); } // one tile: 6 units along the grain, 3 across
+    t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
     return t;
   }
+  // texture coordinates in world units with the grain along the board's length; the frame's sides are mitered
+  // like a real picture frame (each side's grain runs along that side)
+  const miterUV = (hw, hd) => ({
+    generateTopUV(g, v, a, b, c) {
+      const mx = (v[a * 3] + v[b * 3] + v[c * 3]) / 3, my = (v[a * 3 + 1] + v[b * 3 + 1] + v[c * 3 + 1]) / 3;
+      const end = hw - Math.abs(mx) < hd - Math.abs(my);
+      return [a, b, c].map(i => end ? new THREE.Vector2(v[i * 3 + 1] + 3.7, v[i * 3]) : new THREE.Vector2(v[i * 3], v[i * 3 + 1]));
+    },
+    generateSideWallUV(g, v, a, b, c, d) {
+      const alongX = Math.abs(v[a * 3 + 1] - v[b * 3 + 1]) < Math.abs(v[a * 3] - v[b * 3]);
+      return [a, b, c, d].map(i => new THREE.Vector2(alongX ? v[i * 3] : v[i * 3 + 1], v[i * 3 + 2] * 2));
+    },
+  });
+  function grainUV(geo, alongZ) { // boxes and planes: world-unit coordinates, grain along x (or z)
+    const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = Math.abs(nor.getY(i)), nx = Math.abs(nor.getX(i));
+      if (ny > .5) uv.setXY(i, alongZ ? z : x, alongZ ? x : z);
+      else if (nx > .5) uv.setXY(i, z, y); else uv.setXY(i, x, y);
+    }
+    uv.needsUpdate = true; return geo;
+  }
+  // Wood grain drawn from growth rings bent by noise, with pores and color drift; tiles seamlessly
+  function woodCanvas(kind, W, H, uSpan = 1, vSpan = 1, seed = 7) {
+    const P = WOOD[kind];
+    let s = seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const lat = new Float32Array(256 * 256); for (let i = 0; i < lat.length; i++) lat[i] = rnd();
+    // periodic value noise: x in [0, px), y in [0, py)
+    const vn = (x, y, px, py) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const x0 = ((xi % px) + px) % px, x1 = (x0 + 1) % px, y0 = ((yi % py) + py) % py, y1 = (y0 + 1) % py;
+      const a = lat[(y0 & 255) * 256 + (x0 & 255)], b = lat[(y0 & 255) * 256 + (x1 & 255)], c = lat[(y1 & 255) * 256 + (x0 & 255)], d = lat[(y1 & 255) * 256 + (x1 & 255)];
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    };
+    const fbm = (u, v, fu, fv, oct) => { let t = 0, amp = .5, n = 0; for (let o = 0; o < oct; o++) { t += amp * vn(u * fu, v * fv, fu, fv); n += amp; amp *= .5; fu *= 2; fv *= 2; } return t / n; };
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), img = g.createImageData(W, H), px = img.data;
+    const TAU = Math.PI * 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const U = x / W * uSpan, V = y / H * vSpan;
+      const w1 = fbm(U, V, P.warpF[0], P.warpF[1], 4) - .5;
+      let r;
+      if (P.cath) { // flat-sawn: the board cuts the growth rings at a slant, so they show as nested arches
+        const D = .03 + .16 * (.5 - .5 * Math.cos(TAU * U)), S = Math.sin(Math.PI * (V - .5 + w1 * .06)) / Math.PI;
+        r = Math.sqrt(S * S + D * D) * P.N * 2 + w1 * P.warp;
+      } else r = V * P.N + w1 * P.warp * 2;
+      r += (fbm(0, V, 1, 9, 3) - .5) * P.N * .12; // rings vary in width, like real growth years
+      const t = r - Math.floor(r);
+      const late = Math.pow(t, 3.2) * (1 - smooth(.96, 1, t)); // early wood light, late wood darkening, then a crisp edge
+      const pore = vn(U * 48, V * 700, 48, 700), poreD = pore > .72 ? (pore - .72) / .28 : 0;
+      const bl = fbm(U, V, 3, 6, 3) - .5;
+      let k = .25 + late * P.ring + bl * P.blotch * 2 + poreD * P.pores * .6;
+      if (P.ribbon) k += P.ribbon * .5 * Math.sin(TAU * (V * 6 + w1 * .8)) * .5;
+      k += (vn(U * 512, V * 256, 512, 256) - .5) * .06; // fine noise
+      k = Math.max(0, Math.min(1, k));
+      let R = P.light[0] + (P.dark[0] - P.light[0]) * k, G = P.light[1] + (P.dark[1] - P.light[1]) * k, B = P.light[2] + (P.dark[2] - P.light[2]) * k;
+      if (P.tint) { const m = Math.max(0, fbm(U, V, 2, 5, 3) - .55) * 2.2; R += (P.tint[0] - R) * m; G += (P.tint[1] - G) * m; B += (P.tint[2] - B) * m; }
+      const i = (y * W + x) * 4; px[i] = R; px[i + 1] = G; px[i + 2] = B; px[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+    function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   // felt sized to the tray, with fibres, darker edges and an inset brass pinstripe like a card table
   function feltMatTexture(wu, du) {
     const k = Math.min(110, 1400 / Math.max(wu, du)), W = Math.round(wu * k), H = Math.round(du * k);
@@ -1113,6 +1195,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     old.forEach(t => t && t.dispose());
     if (feltSize) { if (trayMats.felt.map) trayMats.felt.map.dispose(); trayMats.felt.map = feltMatTexture(feltSize[0], feltSize[1]); trayMats.felt.needsUpdate = true; }
     pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].base)));
+    if (trayMats.wood.userData.kind !== settings.wood) { trayMats.wood.map.dispose(); trayMats.wood.map = woodTexture(); trayMats.wood.userData.kind = settings.wood; trayMats.wood.needsUpdate = true; }
   }
   function buildTray(t) {
     tray = t;
@@ -1131,22 +1214,23 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     // on phones the frame's two outer corners on the shelf side are square, so the frame runs straight into the shelf
     const ring = (ow, od, orad, iw, id, irad, orl = orad) => { const sh = rrShape(ow, od, orad, orl); sh.holes.push(rrShape(iw, id, irad)); return sh; };
     const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + 2 * T, d + 2 * T, RI + T, w, d, RI, t.kind === 'wide' ? RI + T : 0.001),
-      { depth: H, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 12 }), trayMats.wood);
+      { depth: H, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 12, UVGenerator: miterUV(w / 2 + T, d / 2 + T) }), trayMats.wood);
     frame.rotation.x = -Math.PI / 2; frame.position.set(cx, 0, cz); frame.receiveShadow = true; trayGroup.add(frame); // no shadow onto the felt
     const inlay = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + T * 1.3, d + T * 1.3, RI + T * .65, w + T * .7, d + T * .7, RI + T * .35),
       { depth: 0.012, bevelEnabled: false, curveSegments: 12 }), trayMats.brass);
     inlay.rotation.x = -Math.PI / 2; inlay.position.set(cx, H + 0.022, cz); trayGroup.add(inlay);
     const wide = t.kind === 'wide', RW = wide ? 1.3 : 1.12, RL = wide ? t.rl : t.rl + 0.1;
     if (!wide) { // phones: walnut everywhere outside the felt, so the play area is one wooden board
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(t.vh + 2, t.vw + 2), trayMats.wood);
+      const bg = new THREE.PlaneGeometry(t.vh + 2, t.vw + 2); { const pz = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < pz.count; i++) uv.setXY(i, pz.getY(i), pz.getX(i)); }
+      const board = new THREE.Mesh(bg, trayMats.wood);
       board.rotation.x = -Math.PI / 2; board.position.set(0, -0.004, 0); board.receiveShadow = true; trayGroup.add(board);
     }
     if (!wide) { // phones: the shelf fills everything below the frame, edge to edge
       const top = x0 - T + 0.03, bot = -t.vh / 2 - 0.4;
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(top - bot, 0.08, t.vw + 0.8), trayMats.rail);
+      const shelf = new THREE.Mesh(grainUV(new THREE.BoxGeometry(top - bot, 0.08, t.vw + 0.8), true), trayMats.rail);
       shelf.position.set((top + bot) / 2, 0.04, 0); shelf.receiveShadow = true; trayGroup.add(shelf);
     } else {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(RL, 0.08, RW), trayMats.rail);
+    const rail = new THREE.Mesh(grainUV(new THREE.BoxGeometry(RL, 0.08, RW), false), trayMats.rail);
     rail.position.set(t.rc.x, 0.04, t.rc.z); rail.receiveShadow = true; trayGroup.add(rail);
     }
     if (wide) [-1, 1].forEach(side => { // thin brass trim along both long edges of the shelf
@@ -1954,14 +2038,27 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   };
   swatch('diceSw', DICE, 'dice', t => { const f = t.sw || t.face; return `background: radial-gradient(circle at 35% 30%, ${f[0]}, ${f[1]} 60%, ${f[2]}); --pip: ${t.pip[1]}`; });
   swatch('feltSw', FELT, 'felt', t => `background: radial-gradient(circle at 45% 40%, ${t.sw[0]}, ${t.sw[1]} 75%)`);
+  // wood swatches: small squares cut from the real grain (drawn the first time Settings opens)
+  $('woodSw').innerHTML = Object.entries(WOOD).map(([k, t]) => `<button role="radio" data-v="${k}" class="wood" aria-label="${t.name}"><i></i>${t.name}</button>`).join('');
+  let woodSwDone = false;
+  function drawWoodSw() {
+    if (woodSwDone) return; woodSwDone = true;
+    [...$('woodSw').children].forEach(b => {
+      const k = b.dataset.v; let url;
+      if (WOOD[k].classic) url = trayMats && trayMats.wood && WOOD[settings.wood].classic ? trayMats.wood.map.image.toDataURL() : null;
+      else url = woodCanvas(k, 96, 96, .12, .24, 3).toDataURL();
+      b.firstChild.style.cssText = url ? `background: url(${url}) center/cover` : 'background: repeating-linear-gradient(0deg, #3a2417 0 3px, #4a2f1e 3px 5px, #2c1a10 5px 7px)';
+    });
+  }
   function syncSettings() {
+    drawWoodSw();
     $('soundBtn').textContent = muted ? 'Off' : 'On';
     $('soundBtn').setAttribute('aria-pressed', String(!muted));
     $('volume').value = Math.round(settings.volume * 100); $('volume').disabled = muted;
     $('volVal').textContent = muted ? 'Off' : Math.round(settings.volume * 100) + '%';
     const pick = (id, v) => [...$(id).children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
-    pick('textSeg', settings.text); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt);
-    $('diceName').textContent = DICE[settings.dice].name; $('feltName').textContent = FELT[settings.felt].name;
+    pick('textSeg', settings.text); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
+    $('diceName').textContent = DICE[settings.dice].name; $('feltName').textContent = FELT[settings.felt].name; $('woodName').textContent = WOOD[settings.wood].name;
   }
   // Menu button: opens the small list; any choice, a tap elsewhere or Escape closes it
   const menu = $('menu'), menuBtn = $('menuBtn');
@@ -1983,6 +2080,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   onPick('levelSeg', v => { settings.level = v; });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
+  onPick('woodSw', v => { settings.wood = v; applyLook(); });
   $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
   $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
   $('statsBtn').addEventListener('click', openStats);
