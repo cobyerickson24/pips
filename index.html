@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261211160000">
+<meta name="pips-build" content="20261213100000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -109,7 +109,6 @@ button { font: inherit; color: inherit; }
   .chip span { font-size: 11px; }
   .chip small { font-size: 10px; min-height: 0; }
   .chip b { font-size: 16px; }
-  .banner { font-size: 13px; white-space: normal; text-align: center; width: 90%; top: 36px; }
 }
 .turn { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .turn h2 { font-family: var(--display); font-weight: 700; font-size: 15px; margin: 0; }
@@ -157,6 +156,7 @@ button { font: inherit; color: inherit; }
   white-space: nowrap; pointer-events: none; opacity: 0; text-shadow: 0 2px 18px rgba(0,0,0,.6), 0 0 24px rgba(220,171,85,.35);
 }
 .banner.show { animation: banner 2.2s ease both; }
+@media (max-width: 880px) { .banner { font-size: 14px; white-space: normal; text-wrap: balance; text-align: center; width: 88%; top: 30px; line-height: 1.25; } }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 25% { transform: translate(-50%,0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 
 /* Controls under the stage */
@@ -632,7 +632,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   let state, rolling = false, hintIdx = [], pickN = okMode(store.get('pips-mode', 'bot')), botActing = false, botMsg = '', gameId = 0, settleWaiters = [];
   const isBot = () => !!(state && !state.over && state.players[state.cur].bot);
   // ---- online (two phones, peer-to-peer) ----
-  const net = { peer: null, conn: null, me: 0, code: null, connected: false, lastSend: 0, moving: false, retry: null, targets: [], lastRecv: 0, resuming: false, hostTimer: null };
+  const net = { hits: [], buf: [], peer: null, conn: null, me: 0, code: null, connected: false, lastSend: 0, moving: false, retry: null, targets: [], lastRecv: 0, resuming: false, hostTimer: null };
   const online = () => !!state && state.mode === 'online';
   const myTurn = () => !online() || state.cur === net.me;
   const remoteTurn = () => online() && !state.over && (state.cur !== net.me || !net.connected);
@@ -1182,6 +1182,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const level = Math.pow(Math.min(1, (v - 1.2) / 9), 0.8) * (kind === 'die' ? 0.9 : kind === 'felt' ? 0.7 : 0.75);
     const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, tray.x1 - tray.x0) : 0;
     hitSound(kind, level, pan); // silent for the moment until the recordings have loaded
+    if (online() && myTurn()) net.hits.push([kind, Math.round(level * 100) / 100, Math.round(pan * 100) / 100, Math.round(now)]); // the other phone plays it too
   }
 
   /* ---- body helpers ---- */
@@ -2235,7 +2236,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       send({ t: 'welcome', you: 1, state }); sendDice();
     }
     else if (m.t === 'state') applyState(m.state, m.rolling);
-    else if (m.t === 'dice') applyDice(m.d);
+    else if (m.t === 'dice') applyDice(m);
   }
   function applyState(s, isRolling) {
     const prev = state, wasRolling = rolling;
@@ -2264,33 +2265,58 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (!online() || !net.connected || !tray || !bodies.length) return;
     // positions travel as 0..1 across the tray floor (inset by half a die), so screens of any shape agree
     const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS, r = x => Math.round(x * 1e4) / 1e4;
-    send({ t: 'dice', d: bodies.map((b, i) => state.dice[i].held ? null : [r((b.position.x - x0) / W), r(b.position.y), r((b.position.z - z0) / D), r(b.quaternion.x), r(b.quaternion.y), r(b.quaternion.z), r(b.quaternion.w)]) });
+    send({ t: 'dice', ts: Math.round(performance.now()), h: net.hits.splice(0), d: bodies.map((b, i) => state.dice[i].held ? null : [r((b.position.x - x0) / W), r(b.position.y), r((b.position.z - z0) / D), r(b.quaternion.x), r(b.quaternion.y), r(b.quaternion.z), r(b.quaternion.w)]) });
   }
-  function applyDice(d) {
+  // The other phone's throw is played back a sixth of a second behind real time (PLAYBACK ms), blending between the
+  // positions it sent, so uneven network delivery doesn't show as stutter. Its dice hits come along and are
+  // played on the same delay, so their throws sound like yours.
+  const PLAYBACK = 160;
+  function applyDice(m) {
+    const d = m.d;
     if (!renderer || myTurn() || !Array.isArray(d)) return;
+    const now = performance.now();
+    if (typeof m.ts !== 'number') { m.ts = now; }
+    // their clock -> ours: the smallest (arrival - sent) seen lately is their clock offset plus the fastest trip
+    net.buf = net.buf.filter(x => now - x.at < 2000);
+    net.buf.push({ ts: m.ts, at: now, d });
+    net.off = Math.min(...net.buf.map(x => x.at - x.ts));
     d.forEach((e, i) => {
-      if (!e || state.dice[i].held) return;
+      if (!e || state.dice[i].held) { net.targets[i] = null; return; }
       if (bodies[i].type !== CANNON.Body.KINEMATIC) setKinematic(bodies[i]);
       anims[i] = null;
-      net.targets[i] = { u: e[0], y: e[1], w: e[2], q: new THREE.Quaternion(e[3], e[4], e[5], e[6]) };
+      net.targets[i] = true;
+    });
+    (m.h || []).forEach(([kind, level, pan, t]) => {
+      const delay = Math.max(0, (t + net.off + PLAYBACK - now) / 1000);
+      hitSound(kind, level, pan, Math.min(delay, 0.5));
     });
   }
   function netFrame(t) {
     if (!online()) return;
     if (myTurn()) {
       const moving = flying || anims.some(Boolean);
-      if (net.connected && (moving || net.moving) && t - net.lastSend > 33) { sendDice(); net.lastSend = t; net.moving = moving; }
+      if (net.connected && (moving || net.moving || net.hits.length) && t - net.lastSend > 33) { sendDice(); net.lastSend = t; net.moving = moving; }
       return;
     }
+    if (!net.buf.length) return;
     const cl = v => Math.max(-0.05, Math.min(1.05, v));
     const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS;
+    const rt = performance.now() - net.off - PLAYBACK; // the moment of their throw to show now, on their clock
+    const buf = net.buf;
+    let a = buf[0], b = buf[0];
+    for (let k = 0; k < buf.length; k++) { if (buf[k].ts <= rt) a = buf[k]; if (buf[k].ts >= rt) { b = buf[k]; break; } b = buf[k]; }
+    const f = b.ts > a.ts ? Math.max(0, Math.min(1, (rt - a.ts) / (b.ts - a.ts))) : 1;
     net.targets.forEach((tg, i) => {
       if (!tg || state.dice[i].held || anims[i]) return;
-      const b = bodies[i];
-      const to = new THREE.Vector3(x0 + cl(tg.u) * W, tg.y, z0 + cl(tg.w) * D);
-      const p = new THREE.Vector3(b.position.x, b.position.y, b.position.z).lerp(to, 0.45);
-      const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w).slerp(tg.q, 0.45);
-      b.position.set(p.x, p.y, p.z); b.quaternion.set(q.x, q.y, q.z, q.w);
+      const ea = a.d[i] || b.d[i], eb = b.d[i] || ea;
+      if (!ea) return;
+      const u = ea[0] + (eb[0] - ea[0]) * f, y = ea[1] + (eb[1] - ea[1]) * f, w = ea[2] + (eb[2] - ea[2]) * f;
+      const q = new THREE.Quaternion(ea[3], ea[4], ea[5], ea[6]).slerp(new THREE.Quaternion(eb[3], eb[4], eb[5], eb[6]), f);
+      const body = bodies[i];
+      const to = new THREE.Vector3(x0 + cl(u) * W, y, z0 + cl(w) * D);
+      const p = new THREE.Vector3(body.position.x, body.position.y, body.position.z).lerp(to, 0.6); // light smoothing on top
+      const qq = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w).slerp(q, 0.6);
+      body.position.set(p.x, p.y, p.z); body.quaternion.set(qq.x, qq.y, qq.z, qq.w);
     });
   }
   // Hidden diagnostics: triple-tap the logo to show how this device reports its screen size.
