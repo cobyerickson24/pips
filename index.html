@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214093000">
+<meta name="pips-build" content="20261214100000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -665,7 +665,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const online = () => !!state && state.mode === 'online';
   const myTurn = () => !online() || state.cur === net.me;
   const remoteTurn = () => online() && !state.over && (state.cur !== net.me || !net.connected);
-  const locked = () => isBot() || remoteTurn();
+  let pipsAuto = false; // a first Pips is about to fill itself in: the card and dice wait
+  const locked = () => isBot() || remoteTurn() || pipsAuto;
   const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].name;
   const shortOf = i => online() ? (i === net.me ? 'You' : 'Opp') : state.players[i].short;
   const tagOf = i => state.players[i].bot ? 'CPU' : online() ? (i === net.me ? 'YOU' : 'OPP') : state.players[i].name === 'You' ? 'YOU' : 'P' + (i + 1);
@@ -1572,7 +1573,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
         const g = gameId;
-        setTimeout(() => { if (g === gameId && state.players[state.cur] === p && state.rolled && !rolling && p.scores.five === null) commit('five'); }, 1400);
+        pipsAuto = true;
+        setTimeout(() => { if (!pipsAuto || g !== gameId) return; pipsAuto = false; if (state.players[state.cur] === p && state.rolled && !rolling && p.scores.five === null) commit('five'); else render(); }, 1400);
       }
     }
     render();
@@ -1929,6 +1931,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const L = showPot ? legal(p, v) : null;
     let m;
     if (state.over) m = '<strong>Game over.</strong> Play again?';
+    else if (pipsAuto) m = '<strong>Pips!</strong> Scoring 50\u2026';
     else if (p.bot) m = botMsg || 'CPU\u2019s turn';
     else if (online() && !net.connected) m = net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent to join\u2026' : 'Connection lost. Reconnecting\u2026';
     else if (remoteTurn()) m = rolling ? 'Opponent is throwing\u2026' : !state.rolled ? (noteText() ? `<strong>${noteText()}</strong>` : 'Opponent\u2019s turn\u2026') : 'Opponent is choosing\u2026';
@@ -2207,7 +2210,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
   function startGame(mode) {
     if (mode !== 'online') mode = okMode(mode);
-    gameId++; botActing = false; botMsg = ''; settleWaiters = [];
+    gameId++; botActing = false; pipsAuto = false; botMsg = ''; settleWaiters = [];
     state = newState(mode);
     hintIdx = []; rolling = false;
     if (renderer) placeAtRest();
@@ -2438,7 +2441,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const wasOver = prev && prev.mode === 'online' && prev.over;
     const prevCur = prev ? prev.cur : -1;
     state = s; rolling = !!isRolling; flying = false; hintIdx = [];
-    gameId++; settleWaiters = [];
+    gameId++; pipsAuto = false; settleWaiters = [];
     if (renderer) {
       state.dice.forEach((d, i) => {
         const b = bodies[i];
