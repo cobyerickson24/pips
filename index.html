@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214130000">
+<meta name="pips-build" content="20261214140000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -859,6 +859,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       o.connect(lp).connect(g).connect(master); o.start(t); o.stop(t + len + .02);
     });
   }
+  // Vibration in the iPhone app (Capacitor's Haptics plugin); does nothing on the website
+  const APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const HAPT = APP && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+  let lastBuzz = 0;
+  function buzz(kind) {
+    if (!HAPT) return;
+    try {
+      if (kind === 'pips') HAPT.notification({ type: 'SUCCESS' });
+      else { const now = performance.now(); if (kind === 'hit' && now - lastBuzz < 90) return; lastBuzz = now; HAPT.impact({ style: kind === 'score' ? 'MEDIUM' : 'LIGHT' }); }
+    } catch (e) {}
+  }
   function chime(big) {
     if (!audio()) return;
     const now = ac.currentTime;
@@ -1331,6 +1342,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const level = Math.pow(Math.min(1, (v - 1.2) / 9), 0.8) * (kind === 'die' ? 0.9 : kind === 'felt' ? 0.7 : 0.75);
     const pan = tray ? (b.position.x - (tray.x0 + tray.x1) / 2) / Math.max(1, tray.x1 - tray.x0) : 0;
     hitSound(kind, level, pan); // silent for the moment until the recordings have loaded
+    if (level > .35 && myTurn() && !isBot()) buzz('hit'); // feel your own throw land
     if (online() && myTurn()) net.hits.push([kind, Math.round(level * 100) / 100, Math.round(pan * 100) / 100, Math.round(now)]); // the other phone plays it too
   }
 
@@ -1573,7 +1585,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
       flash(p.scores.five === 50 ? 'Pips again! +100' : 'Pips!');
-      if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); }
+      if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); if (myTurn()) buzz('pips'); }
       // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
         const g = gameId;
@@ -1601,7 +1613,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (!canHold() || (locked() && !fromBot)) return;
     const d = state.dice[i];
     d.held = !d.held;
-    hitSound('wood', .35);
+    hitSound('wood', .35); if (!fromBot) buzz('tap');
     if (has3D) {
       if (!d.held) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 380, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
       railLayout();
@@ -1619,7 +1631,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const cat = CATS.find(c => c.id === id), label = cat.s || cat.label; // short names (Sm. straight) so they fit
     p.lastNote = `+${p.scores[id]} ${label}`; p.lastPts = p.scores[id]; p.lastCat = label;
     state.note = p.bot ? `CPU: ${p.scores[id]} in ${label}` : online() ? { p: state.cur, s: p.scores[id], label } : '';
-    chime(false);
+    chime(false); if (!p.bot && !fromBot) buzz('score');
     state.dice.forEach((d, i) => {
       if (d.held && has3D) tweenTo(i, unholdPos(i), faceUpQuat(d.v, (Math.random() - .5) * .8), 420, () => setDynamic(bodies[i]));
       d.held = false;
@@ -2356,7 +2368,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     peer.on('open', () => {
       saveOnline();
       if (resume) { render(); return; }
-      const url = location.origin + location.pathname + '?join=' + code;
+      const url = (APP ? 'https://cobyerickson24.github.io/pips/' : location.origin + location.pathname) + '?join=' + code; // the app shares the website link, which friends without the app can open
       $('inviteLink').value = url;
       $('inviteCode').innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); $('inviteCode').hidden = false;
       $('inviteBox').hidden = false; $('inviteShare').hidden = false;
@@ -2564,7 +2576,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // The game in progress is saved on the device, so a reload picks up where you left off.
   const BUILD = (document.querySelector('meta[name="pips-build"]') || {}).content || '';
   async function checkForUpdate() {
-    if (!/^https?:$/.test(location.protocol) || !BUILD || BUILD === 'dev') return;
+    if (APP || !/^https?:$/.test(location.protocol) || !BUILD || BUILD === 'dev') return; // the app updates through the App Store
     if (rolling || (online() && net.connected)) return; // never interrupt a throw or an online game
     try {
       const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
@@ -2582,7 +2594,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
   // The service worker (sw.js) fetches the newest page first every time the app opens, so the phone
   // never starts from an old saved copy; it falls back to the saved copy only when offline.
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  if (!APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     try {
       if (/[?&]nosw/.test(location.search)) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); // off switch
       else navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,0 +1,15 @@
+{
+  "appId": "com.cobyerickson.pips",
+  "appName": "Pips",
+  "webDir": "www",
+  "backgroundColor": "#0e141c",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#0e141c",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "overlaysWebView": true }
+  }
+}
