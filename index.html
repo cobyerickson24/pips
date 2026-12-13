@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214113000">
+<meta name="pips-build" content="20261214120000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -227,7 +227,8 @@ button { font: inherit; color: inherit; }
 .sheet .sec td { height: 30px; padding-top: 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--brass-deep); font-weight: 700; border-bottom: 1px solid rgba(220,171,85,.22); }
 .sheet .sec td span { color: var(--muted); letter-spacing: .08em; text-transform: none; font-weight: 500; margin-left: 8px; font-size: 11px; }
 .sheet tbody tr.cat td { border-bottom: 1px solid rgba(39,55,73,.55); }
-.sheet tr.cat.live:hover td, .sheet tr.cat.live:focus-within td { background: rgba(220,171,85,.05); }
+@media (hover: hover) { .sheet tr.cat.live:hover td { background: rgba(220,171,85,.05); } } /* mice only: on phones it stuck to the row just tapped */
+.sheet tr.cat.live:has(.pot:focus-visible) td { background: rgba(220,171,85,.05); }
 .lab { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lab b { font-weight: 600; font-size: 14px; white-space: nowrap; }
 .lab small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
@@ -271,7 +272,6 @@ td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1
 .pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
 .pot:hover, .pot:focus-visible { background: var(--brass); color: #1d1505; border-style: solid; transform: scale(1.06); }
 .pot:disabled { cursor: default; opacity: .55; transform: none; }
-tr.cat.pick td { background: rgba(220,171,85,.14) !important; }
 tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-style: solid; animation: pickPulse .7s ease-in-out infinite alternate; }
 @keyframes pickPulse { from { box-shadow: 0 0 0 0 rgba(220,171,85,.0); } to { box-shadow: 0 0 0 4px rgba(220,171,85,.35); } }
 .pot.z { color: rgba(210,122,102,.62); border-color: rgba(210,122,102,.3); background: transparent; } /* faded: a zero you could take, vs. a zero already scored */
@@ -325,7 +325,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .results li.win b { color: var(--brass); }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
 .tile { padding: 11px 8px 9px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
-.tile b { display: block; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--brass); line-height: 1.1; white-space: nowrap; }
+.tile b { display: block; overflow: hidden; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--brass); line-height: 1.1; white-space: nowrap; }
 .tile span { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .facts { list-style: none; padding: 0; margin: 0 0 16px; }
 .facts li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -1737,11 +1737,16 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       </ul>${recent(s.recent.filter(g => g.m === mode))}`;
     }
     $('statsBody').innerHTML = html;
+    fitTiles();
+  }
+  // a long number (a 30\u201323 record) shrinks to fit its tile; only measurable once Stats is showing
+  function fitTiles() {
+    document.querySelectorAll('#statsBody .tile b').forEach(b => { b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize); while (b.scrollWidth > b.clientWidth + 1 && f > 12) { f -= 1; b.style.fontSize = f + 'px'; } });
   }
   function openStats() {
     renderStats();
     $('statsReset').classList.remove('armed'); $('statsReset').textContent = 'Reset'; $('statsReset').hidden = !stats.games;
-    $('stats').hidden = false; kbFocus($('statsClose'));
+    $('stats').hidden = false; fitTiles(); kbFocus($('statsClose'));
   }
 
   /* ================= computer player ================= */
