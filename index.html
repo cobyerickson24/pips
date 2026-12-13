@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214170000">
+<meta name="pips-build" content="20261214180000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1514,7 +1514,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       b.angularVelocity.set((Math.random() - .5) * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 40);
     });
     state.rollsLeft--; state.rolled = false; state.last = null; state.note = '';
-    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stackTries.fill(0); tiltSince.fill(0);
+    rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stuckSince.fill(0); stackTries.fill(0); tiltSince.fill(0);
     render();
     sync();
   }
@@ -1536,7 +1536,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // frame is what made stacked dice shake): a tilted die is tipped once onto its nearest face; a die sitting
   // on another gets one firm push off, away from the die below and toward open felt. If that hasn't worked
   // after a few tries, it glides down to a free spot, keeping the number it shows.
-  const helpAt = [0, 0, 0, 0, 0], stackTries = [0, 0, 0, 0, 0], tiltSince = [0, 0, 0, 0, 0], tiltAt = [];
+  const stuckSince = [0, 0, 0, 0, 0], helpAt = [0, 0, 0, 0, 0], stackTries = [0, 0, 0, 0, 0], tiltSince = [0, 0, 0, 0, 0], tiltAt = [];
   function freeSpot(i, near) { // the open spot on the felt closest to `near`
     let best = null, bd = Infinity;
     const x0 = tray.x0 + DS, x1 = tray.x1 - DS, z0 = tray.z0 + DS, z1 = tray.z1 - DS;
@@ -1582,6 +1582,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         if (!tiltSince[i] || far) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
         else if (now - tiltSince[i] > 1300) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
       } else tiltSince[i] = 0;
+      if (anims[i] || v > 0.25 || w > 0.8) stuckSince[i] = 0; // moving: not stuck
       if (anims[i] || v > 0.7 || w > 2 || now < helpAt[i]) return;
       const stacked = b.position.y > HS * 1.6 && v < 0.6;
       if (stacked) {
@@ -1614,8 +1615,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         helpAt[i] = now + 450;
         return;
       }
+      // tipped but slow: usually just the top of a natural rock, so let gravity finish it. Only a die that has
+      // stayed tipped and nearly still for half a second (propped on something) gets a nudge toward its face.
       const f = topFace(i);
-      if (f.align < 0.985) {
+      if (f.align >= 0.985 || v > 0.25 || w > 0.8) { stuckSince[i] = 0; return; }
+      if (!stuckSince[i]) { stuckSince[i] = now; return; }
+      if (now - stuckSince[i] > 500) {
+        stuckSince[i] = 0;
         const axis = f.n.clone().cross(UP).normalize();
         const k = 2.5 + 4 * (1 - f.align);
         b.wakeUp();
@@ -2014,8 +2020,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
     const v = vals(), showPot = state.rolled && !rolling && !state.over;
     const L = showPot ? legal(p, v) : null;
-    // a first Pips can only go in the Pips box, so that's the only option shown (an extra Pips, the joker, shows them all)
-    if (L && p.scores.five === null && Math.max(...counts(v)) === 5) L.scores = { five: L.scores.five };
+    // a first Pips fills itself in, so no options are offered (an extra Pips, the joker, shows them all)
+    if (L && p.scores.five === null && Math.max(...counts(v)) === 5) L.scores = {};
     let m;
     if (state.over) m = '<strong>Game over.</strong> Play again?';
     else if (pipsAuto) m = '<strong>Pips!</strong> Scoring 50\u2026';
