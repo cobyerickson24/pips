@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213190000">
+<meta name="pips-build" content="20261213200000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -70,6 +70,17 @@ button { font: inherit; color: inherit; }
 .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--brass); display: grid; grid-template: repeat(3,1fr)/repeat(3,1fr); padding: 6px; transform: rotate(-8deg); box-shadow: 0 4px 14px rgba(220,171,85,.25); }
 .mark i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); place-self: center; }
 .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Menu: Settings, Stats and Rules tucked behind one button */
+.menuWrap { position: relative; display: flex; }
+.menuBtn { display: inline-flex; align-items: center; gap: 7px; }
+.burger { display: grid; gap: 3px; width: 13px; }
+.burger i { display: block; height: 1.5px; border-radius: 1px; background: currentColor; }
+.menuBtn[aria-expanded="true"] { border-color: rgba(220,171,85,.55); background: rgba(220,171,85,.08); }
+.menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 25; min-width: 170px; padding: 6px; border-radius: 14px; background: var(--lacquer); box-shadow: inset 0 0 0 1px rgba(220,171,85,.3), 0 20px 40px -10px rgba(0,0,0,.75); display: grid; gap: 2px; transform-origin: top right; animation: menuIn .16s ease-out; }
+.menu[hidden] { display: none; }
+.menu button { border: 0; background: none; text-align: left; padding: 11px 14px; border-radius: 9px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--text); }
+.menu button:hover, .menu button:focus-visible { background: rgba(255,255,255,.06); }
+@keyframes menuIn { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
 .stat { font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 0 6px; }
 .stat b { color: var(--text); font-weight: 700; }
 .ghost { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); transition: border-color .2s, background .2s; }
@@ -421,10 +432,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     </div>
     <div class="tools">
       <span class="stat">Best <b id="best">&#x2014;</b></span>
-      <button class="ghost" id="setBtn">Settings</button>
-      <button class="ghost" id="statsBtn">Stats</button>
-      <button class="ghost" id="rulesBtn">Rules</button>
       <button class="ghost" id="newBtn">New game</button>
+      <div class="menuWrap">
+        <button class="ghost menuBtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" id="setBtn">Settings</button>
+          <button role="menuitem" id="statsBtn">Stats</button>
+          <button role="menuitem" id="rulesBtn">Rules</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -1947,6 +1963,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     pick('textSeg', settings.text); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt);
     $('diceName').textContent = DICE[settings.dice].name; $('feltName').textContent = FELT[settings.felt].name;
   }
+  // Menu button: opens the small list; any choice, a tap elsewhere or Escape closes it
+  const menu = $('menu'), menuBtn = $('menuBtn');
+  const showMenu = on => { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', String(on)); };
+  menuBtn.addEventListener('click', e => { e.stopPropagation(); showMenu(menu.hidden); if (!menu.hidden) kbFocus(menu.querySelector('button')); });
+  menu.addEventListener('click', e => { if (e.target.closest('button')) showMenu(false); });
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('.menuWrap')) showMenu(false); }, true);
   $('setBtn').addEventListener('click', () => { syncSettings(); $('settings').hidden = false; kbFocus($('setClose')); });
   $('setClose').addEventListener('click', () => { $('settings').hidden = true; });
   $('soundBtn').addEventListener('click', () => { muted = !muted; store.set('pips-muted', muted); syncSettings(); if (!muted) hitSound('die', .5); });
@@ -2031,7 +2053,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { ['setup', 'rules', 'stats', 'settings', 'joinDlg'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg'].forEach(id => $(id).hidden = true); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
