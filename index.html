@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214060000">
+<meta name="pips-build" content="20261214063000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1865,7 +1865,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const { id } = bestChoice(p, vals());
     const pts = legal(p, vals()).scores[id];
     botPick = id;
-    botMsg = `<strong>CPU: ${pts}</strong> in ${(c => c.s || c.label)(CATS.find(c => c.id === id))}`;
     render(); setHint(id);
     const row = document.querySelector(`tr[data-cat="${id}"]`);
     if (row && matchMedia('(max-width: 880px)').matches) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1924,7 +1923,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (online() && !net.connected) m = net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent to join\u2026' : 'Connection lost. Reconnecting\u2026';
     else if (remoteTurn()) m = rolling ? 'Opponent is throwing\u2026' : !state.rolled ? (noteText() ? `<strong>${noteText()}</strong>` : 'Opponent\u2019s turn\u2026') : 'Opponent is choosing\u2026';
     else if (rolling) m = 'Rolling\u2026';
-    else if (!state.rolled && noteText()) m = `<strong>${noteText()}</strong>`; // the seat and the banner already say it's your turn
+    // (the opponent's last score isn't repeated here: their player card already shows it)
     else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start.' : 'Tap Throw to roll.';
     else if (L && L.joker) m = `<strong>Joker!</strong> ${L.bonus ? '+100. ' : ''}Pick a lit box.`;
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
