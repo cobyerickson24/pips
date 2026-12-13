@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214063000">
+<meta name="pips-build" content="20261214070000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1195,12 +1195,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const byValue = (a, b) => state.dice[a].v - state.dice[b].v || a - b;
   const heldOrder = () => [0,1,2,3,4].filter(i => state.dice[i].held).sort(byValue);
   const readoutOrder = () => state.rolled && !rolling ? [0,1,2,3,4].sort(byValue) : [0,1,2,3,4];
+  // held dice sit square in their slots; a six is turned so its two rows of pips stand upright on screen
+  const heldYaw = v => v === 6 && tray.kind !== 'wide' ? Math.PI / 2 : 0;
   function railLayout() {
     heldOrder().forEach((i, j) => {
       const b = bodies[i], to = slotPos(j);
       if (anims[i] && anims[i].to.distanceTo(to) < 0.01) return;
       if (!anims[i] && Math.hypot(b.position.x - to.x, b.position.z - to.z) < 0.02) return;
-      tweenTo(i, to, faceUpQuat(state.dice[i].v, 0), 380);
+      tweenTo(i, to, faceUpQuat(state.dice[i].v, heldYaw(state.dice[i].v)), 380);
     });
   }
   // repaint the dice and felt after a color change in Settings
@@ -1379,7 +1381,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     state.dice.forEach((d, i) => {
       const b = bodies[i];
       anims[i] = null;
-      const q = faceUpQuat(d.v, (Math.random() - .5) * 0.6);
+      const q = faceUpQuat(d.v, d.held ? heldYaw(d.v) : (Math.random() - .5) * 0.6);
       if (d.held) { setKinematic(b); b.position.copy(slotPos(heldOrder().indexOf(i))); }
       else { setDynamic(b); b.position.copy(restPos(i)); }
       b.quaternion.set(q.x, q.y, q.z, q.w);
