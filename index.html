@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214090000">
+<meta name="pips-build" content="20261214093000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1900,7 +1900,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const seat = i => {
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
-      const label = !on ? name : pl.bot || (online() && i !== net.me) ? name + ' \u00b7 throwing' : name === 'You' ? 'Your turn' : name + '\u2019s turn';
+      const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
       return `<div class="who ${on ? 'cur' : ''}"><span class="nm"><span>${label}</span>${pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
@@ -1909,7 +1909,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('seatBottom').innerHTML = seat(meIdx);
     $('board').innerHTML = state.players.map((pl, i) => {
       const on = i === state.cur && !state.over;
-      return `<div class="chip ${on ? 'cur' : ''} ${tots[i] === lead && lead > 0 ? 'lead' : ''}"><div><span>${nameOf(i)}${on ? ' \u00b7 throwing' : ''}</span></div><b>${tots[i]}</b></div>`;
+      return `<div class="chip ${on ? 'cur' : ''} ${tots[i] === lead && lead > 0 ? 'lead' : ''}"><div><span>${nameOf(i)}</span></div><b>${tots[i]}</b></div>`;
     }).join('');
     $('best').textContent = best === null ? '\u2014' : best;
     syncSettings();
