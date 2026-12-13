@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214053000">
+<meta name="pips-build" content="20261214060000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -148,7 +148,7 @@ button { font: inherit; color: inherit; }
 .seat .who.cur .av { background: var(--brass); color: #1d1505; box-shadow: none; }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.seat .nm small { display: block; font-family: var(--mono); font-size: 10px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 
 /* 3D stage */
@@ -1600,7 +1600,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     p.scores[id] = L.scores[id];
     if (L.joker && L.bonus) p.fiveBonus += 100;
     state.last = { p: state.cur, id };
-    const label = CATS.find(c => c.id === id).label;
+    const cat = CATS.find(c => c.id === id), label = cat.s || cat.label; // short names (Sm. straight) so they fit
     p.lastNote = `+${p.scores[id]} ${label}`;
     state.note = p.bot ? `CPU: ${p.scores[id]} in ${label}` : online() ? { p: state.cur, s: p.scores[id], label } : '';
     chime(false);
@@ -1865,7 +1865,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const { id } = bestChoice(p, vals());
     const pts = legal(p, vals()).scores[id];
     botPick = id;
-    botMsg = `<strong>CPU: ${pts}</strong> in ${CATS.find(c => c.id === id).label}`;
+    botMsg = `<strong>CPU: ${pts}</strong> in ${(c => c.s || c.label)(CATS.find(c => c.id === id))}`;
     render(); setHint(id);
     const row = document.querySelector(`tr[data-cat="${id}"]`);
     if (row && matchMedia('(max-width: 880px)').matches) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1930,7 +1930,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
     else m = `Tap to hold. <strong>${state.rollsLeft}</strong> ${state.rollsLeft === 1 ? 'throw' : 'throws'} left.`;
     const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}</span>`;
-    fitMsg(msgEl);
+    fitMsg(msgEl); fitSeats();
 
     // player names sit on the "Upper" line (no separate header row)
     const names = state.players.map((pl, i) => `<td class="p ${i === state.cur && !state.over ? 'cur' : ''}">${shortOf(i)}</td>`).join('');
@@ -1979,7 +1979,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     let f = parseFloat(getComputedStyle(sp).fontSize);
     while (sp.scrollWidth > sp.clientWidth + 1 && f > 8.5) { f -= .5; sp.style.fontSize = f + 'px'; }
   }
-  addEventListener('resize', () => fitMsg($('msg')));
+  // the last-score line under each player's name: shrink a little rather than cut it off
+  function fitSeats() {
+    document.querySelectorAll('.seat .nm small').forEach(sm => {
+      sm.style.fontSize = '';
+      let f = parseFloat(getComputedStyle(sm).fontSize);
+      while (sm.scrollWidth > sm.clientWidth + 1 && f > 8.5) { f -= .5; sm.style.fontSize = f + 'px'; }
+    });
+  }
+  addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); });
   function setHint(id) {
     hintIdx = id && state.rolled && !rolling ? contrib(id, vals()) : [];
     applyHints();
