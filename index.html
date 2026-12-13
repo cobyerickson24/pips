@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214160000">
+<meta name="pips-build" content="20261214170000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2014,6 +2014,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
     const v = vals(), showPot = state.rolled && !rolling && !state.over;
     const L = showPot ? legal(p, v) : null;
+    // a first Pips can only go in the Pips box, so that's the only option shown (an extra Pips, the joker, shows them all)
+    if (L && p.scores.five === null && Math.max(...counts(v)) === 5) L.scores = { five: L.scores.five };
     let m;
     if (state.over) m = '<strong>Game over.</strong> Play again?';
     else if (pipsAuto) m = '<strong>Pips!</strong> Scoring 50\u2026';
