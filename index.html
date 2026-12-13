@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214100000">
+<meta name="pips-build" content="20261214103000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1613,7 +1613,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (L.joker && L.bonus) p.fiveBonus += 100;
     state.last = { p: state.cur, id };
     const cat = CATS.find(c => c.id === id), label = cat.s || cat.label; // short names (Sm. straight) so they fit
-    p.lastNote = `+${p.scores[id]} ${label}`;
+    p.lastNote = `+${p.scores[id]} ${label}`; p.lastPts = p.scores[id]; p.lastCat = label;
     state.note = p.bot ? `CPU: ${p.scores[id]} in ${label}` : online() ? { p: state.cur, s: p.scores[id], label } : '';
     chime(false);
     state.dice.forEach((d, i) => {
@@ -1903,7 +1903,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
-      return `<div class="who ${on ? 'cur' : ''}"><span class="nm"><span>${label}</span>${pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="nm"><span>${label}</span>${pl.lastCat ? `<small><span class="cat">${pl.lastCat}</span> +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
