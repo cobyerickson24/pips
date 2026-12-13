@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213150000">
+<meta name="pips-build" content="20261213160000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -752,6 +752,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (muted) return null;
     try {
       if (!ac) {
+        // iPhone mutes web sound when the ring/silent switch is on silent; "playback" plays it anyway, like a video would
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
         ac = new (window.AudioContext || window.webkitAudioContext)();
         master = ac.createGain(); master.gain.value = settings.volume; master.connect(ac.destination);
       }
@@ -760,6 +762,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     loadSfx();
     return ac;
   }
+  // Start sound on the first tap (iPhone only allows it inside a tap). On iPhones too old for audioSession,
+  // a silent clip played through an <audio> element does the same job of getting past the silent switch.
+  const unlockAudio = () => {
+    if (!navigator.audioSession) { try { const el = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'); el.setAttribute('playsinline', ''); el.play().catch(() => {}); } catch (e) {} }
+    audio();
+    if (ac && ac.state === 'running') { removeEventListener('touchend', unlockAudio, true); removeEventListener('click', unlockAudio, true); }
+  };
+  addEventListener('touchend', unlockAudio, true); addEventListener('click', unlockAudio, true);
   // Real dice recordings (sounds/, MIT, from the 3D Dice project): plastic dice hitting each other, dice on
   // the wooden rail, and dice landing on felt. Loaded on the first sound, played with volume set by how hard
   // the die hit, a small random pitch change so repeats don't sound identical, and panned to where it hit.
@@ -2368,7 +2378,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     try {
       const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;
-      const m = (await r.text()).match(/name="pips-build" content="20261213150000([^"]+)"/);
+      const m = (await r.text()).match(/name="pips-build" content="20261213160000([^"]+)"/);
       if (!m || m[1] === BUILD) return;
       const key = 'pips-upd-' + m[1];
       try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
