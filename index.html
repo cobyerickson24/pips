@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213170000">
+<meta name="pips-build" content="20261213180000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1801,7 +1801,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (remoteTurn()) m = rolling ? 'Opponent is throwing\u2026' : !state.rolled ? (noteText() ? `<strong>${noteText()}</strong>` : 'Opponent\u2019s turn\u2026') : 'Opponent is choosing\u2026';
     else if (rolling) m = 'Rolling\u2026';
     else if (!state.rolled && noteText()) m = `<strong>${noteText()}</strong>`; // the seat and the banner already say it's your turn
-    else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start.' : 'Your turn: throw.';
+    else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start.' : 'Tap Throw to roll.';
     else if (L && L.joker) m = `<strong>Joker!</strong> ${L.bonus ? '+100. ' : ''}Pick a lit box.`;
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
     else m = `Tap to hold. <strong>${state.rollsLeft}</strong> ${state.rollsLeft === 1 ? 'throw' : 'throws'} left.`;
@@ -2389,7 +2389,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     try {
       const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;
-      const m = (await r.text()).match(/name="pips-build" content="20261213170000([^"]+)"/);
+      const m = (await r.text()).match(/name="pips-build" content="20261213180000([^"]+)"/);
       if (!m || m[1] === BUILD) return;
       const key = 'pips-upd-' + m[1];
       try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
