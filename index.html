@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214123000">
+<meta name="pips-build" content="20261214130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -789,8 +789,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (muted || document.visibilityState === 'hidden') return null; // no sound from the background
     try {
       if (!ac) {
-        // iPhone mutes web sound when the ring/silent switch is on silent; "playback" plays it anyway, like a video would
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
         ac = new (window.AudioContext || window.webkitAudioContext)();
         master = ac.createGain(); master.gain.value = settings.volume; master.connect(ac.destination);
       }
@@ -799,24 +797,18 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     loadSfx();
     return ac;
   }
-  // Start sound on the first tap (iPhone only allows it inside a tap). On iPhones too old for audioSession,
-  // a silent clip played through an <audio> element does the same job of getting past the silent switch.
+  // Start sound on a tap (iPhone only allows it inside a tap). Sound follows the phone's silent switch.
   const unlockAudio = () => {
-    if (!navigator.audioSession) { try { const el = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'); el.setAttribute('playsinline', ''); el.play().catch(() => {}); } catch (e) {} }
     if (document.visibilityState === 'visible') audio();
   };
   // stays on: after the app comes back from the background, the next tap wakes sound up again
   addEventListener('touchend', unlockAudio, true); addEventListener('click', unlockAudio, true);
-  // Leaving the app: let go of sound completely, or iPhone lists Pips under Now Playing (with a pause button)
-  // because "playback" mode makes it look like a music player
+  // leaving the app: pause sound
   const releaseAudio = () => {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
-    try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {}
     if (ac && ac.state === 'running') ac.suspend().catch(() => {});
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') releaseAudio();
-    else { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
   });
   addEventListener('pagehide', releaseAudio);
   // Real dice recordings (sounds/, MIT, from the 3D Dice project): plastic dice hitting each other, dice on
