@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214080000">
+<meta name="pips-build" content="20261214083000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; }
 .stat { font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 0 6px; }
 .stat b { color: var(--text); font-weight: 700; }
 .ghost { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); transition: border-color .2s, background .2s; }
-.ghost:hover { border-color: var(--brass-deep); background: rgba(220,171,85,.06); }
+@media (hover: hover) { .ghost:hover { border-color: var(--brass-deep); background: rgba(220,171,85,.06); } } /* phones keep hover after a tap */
 .ghost[aria-pressed="false"] { color: var(--muted); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; margin-top: 22px; align-items: start; }
@@ -196,7 +196,7 @@ button { font: inherit; color: inherit; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 22px -8px rgba(220,171,85,.6), 0 2px 0 #6e4f1c;
   transition: transform .12s, filter .2s, opacity .2s;
 }
-.roll:hover:not(:disabled) { filter: brightness(1.06); }
+@media (hover: hover) { .roll:hover:not(:disabled) { filter: brightness(1.06); } } /* phones keep hover after a tap */
 .roll:active:not(:disabled) { transform: translateY(2px); }
 .roll:disabled { cursor: default; opacity: .38; filter: saturate(.5); }
 .msg { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; min-height: 1.5em; line-height: 1.5; }
@@ -296,7 +296,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .panel .xbar + h3 + p { margin-top: -16px; } /* a subtitle stays with its title */
 .x { position: absolute; right: 0; top: 0; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--lacquer); cursor: pointer; color: var(--text); }
 .x svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
-.x:hover { border-color: rgba(220,171,85,.55); }
+@media (hover: hover) { .x:hover { border-color: rgba(220,171,85,.55); } } /* phones keep hover after a tap */
 .panel h3 { font-family: var(--display); font-weight: 800; font-size: 22px; margin: 0 0 6px; text-wrap: balance; }
 .panel p { color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; margin-bottom: 22px; }
