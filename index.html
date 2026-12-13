@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213210000">
+<meta name="pips-build" content="20261213220000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1055,7 +1055,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     sh.lineTo(x, y + rl); sh.quadraticCurveTo(x, y, x + rl, y);
     return sh;
   }
-  function woodTexture(kind = settings.wood) {
+  const woodCache = {};
+  function woodTexture(kind = settings.wood, canvas) {
+    if (woodCache[kind]) return woodCache[kind];
     let t;
     if (WOOD[kind].classic) {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
@@ -1069,9 +1071,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         g.stroke();
       }
       t = new THREE.CanvasTexture(c); t.repeat.set(0.3, 1.2);
-    } else { t = new THREE.CanvasTexture(woodCanvas(kind, 1024, 512)); t.repeat.set(1 / 6, 1 / 3); } // one tile: 6 units along the grain, 3 across
+    } else { t = new THREE.CanvasTexture(canvas || woodCanvas(kind, 1024, 512)); t.repeat.set(1 / 6, 1 / 3); } // one tile: 6 units along the grain, 3 across
     t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    return t;
+    return woodCache[kind] = t;
   }
   // texture coordinates in world units with the grain along the board's length; the frame's sides are mitered
   // like a real picture frame (each side's grain runs along that side)
@@ -1096,7 +1098,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     uv.needsUpdate = true; return geo;
   }
   // Wood grain drawn from growth rings bent by noise, with pores and color drift; tiles seamlessly
-  function woodCanvas(kind, W, H, uSpan = 1, vSpan = 1, seed = 7) {
+  // slow (a few hundred ms on a phone for the full texture), so the full size is drawn in short slices between frames
+  function woodCanvas(kind, W, H, uSpan = 1, vSpan = 1, seed = 7, sliced = false) {
     const P = WOOD[kind];
     let s = seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const lat = new Float32Array(256 * 256); for (let i = 0; i < lat.length; i++) lat[i] = rnd();
@@ -1112,15 +1115,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'), img = g.createImageData(W, H), px = img.data;
     const TAU = Math.PI * 2;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const U = x / W * uSpan, V = y / H * vSpan;
+    const row = y => { const V = y / H * vSpan, ringVar = (fbm(0, V, 1, 9, 3) - .5) * P.N * .12; for (let x = 0; x < W; x++) {
+      const U = x / W * uSpan;
       const w1 = fbm(U, V, P.warpF[0], P.warpF[1], 4) - .5;
       let r;
       if (P.cath) { // flat-sawn: the board cuts the growth rings at a slant, so they show as nested arches
         const D = .03 + .16 * (.5 - .5 * Math.cos(TAU * U)), S = Math.sin(Math.PI * (V - .5 + w1 * .06)) / Math.PI;
         r = Math.sqrt(S * S + D * D) * P.N * 2 + w1 * P.warp;
       } else r = V * P.N + w1 * P.warp * 2;
-      r += (fbm(0, V, 1, 9, 3) - .5) * P.N * .12; // rings vary in width, like real growth years
+      r += ringVar; // rings vary in width, like real growth years
       const t = r - Math.floor(r);
       const late = Math.pow(t, 3.2) * (1 - smooth(.96, 1, t)); // early wood light, late wood darkening, then a crisp edge
       const pore = vn(U * 48, V * 700, 48, 700), poreD = pore > .72 ? (pore - .72) / .28 : 0;
@@ -1132,9 +1135,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       let R = P.light[0] + (P.dark[0] - P.light[0]) * k, G = P.light[1] + (P.dark[1] - P.light[1]) * k, B = P.light[2] + (P.dark[2] - P.light[2]) * k;
       if (P.tint) { const m = Math.max(0, fbm(U, V, 2, 5, 3) - .55) * 2.2; R += (P.tint[0] - R) * m; G += (P.tint[1] - G) * m; B += (P.tint[2] - B) * m; }
       const i = (y * W + x) * 4; px[i] = R; px[i + 1] = G; px[i + 2] = B; px[i + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    return c;
+    } };
+    if (!sliced) { for (let y = 0; y < H; y++) row(y); g.putImageData(img, 0, 0); return c; }
+    return new Promise(done => {
+      let y = 0;
+      const step = () => {
+        const t0 = performance.now();
+        while (y < H && performance.now() - t0 < 8) row(y++);
+        if (y < H) setTimeout(step, 0); else { g.putImageData(img, 0, 0); done(c); }
+      };
+      setTimeout(step, 30); // let the tap's highlight paint first
+    });
   }
     function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   // felt sized to the tray, with fibres, darker edges and an inset brass pinstripe like a card table
@@ -1195,7 +1206,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     old.forEach(t => t && t.dispose());
     if (feltSize) { if (trayMats.felt.map) trayMats.felt.map.dispose(); trayMats.felt.map = feltMatTexture(feltSize[0], feltSize[1]); trayMats.felt.needsUpdate = true; }
     pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].base)));
-    if (trayMats.wood.userData.kind !== settings.wood) { trayMats.wood.map.dispose(); trayMats.wood.map = woodTexture(); trayMats.wood.userData.kind = settings.wood; trayMats.wood.needsUpdate = true; }
+  }
+  // switch the tray's wood; a new kind is drawn in slices so the tap stays instant, and kept for switching back
+  async function applyWood() {
+    if (!has3D || !scene || !trayMats) return;
+    const kind = settings.wood;
+    const tex = woodCache[kind] || (WOOD[kind].classic ? woodTexture(kind) : woodTexture(kind, await woodCanvas(kind, 1024, 512, 1, 1, 7, true)));
+    if (settings.wood !== kind) return; // picked another while this one was drawing
+    trayMats.wood.map = tex; trayMats.wood.userData.kind = kind; trayMats.wood.needsUpdate = true;
   }
   function buildTray(t) {
     tray = t;
@@ -2080,7 +2098,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   onPick('levelSeg', v => { settings.level = v; });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
-  onPick('woodSw', v => { settings.wood = v; applyLook(); });
+  onPick('woodSw', v => { settings.wood = v; applyWood(); });
   $('rulesBtn').addEventListener('click', () => { $('rules').hidden = false; kbFocus($('rulesClose')); });
   $('rulesClose').addEventListener('click', () => { $('rules').hidden = true; });
   $('statsBtn').addEventListener('click', openStats);
