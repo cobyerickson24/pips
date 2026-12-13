@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214030000">
+<meta name="pips-build" content="20261214033000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -293,7 +293,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 @keyframes rise { from { transform: translateY(14px) scale(.97); opacity: 0; } }
 /* close (X) in the panel's top-right corner; it stays put while a long panel scrolls */
 .xbar { position: sticky; top: 0; height: 0; z-index: 2; } /* takes no room, so it can't push or overlap the content below the title */
-.xbar + h3 { min-height: 36px; display: flex; align-items: center; padding-right: 46px; margin-bottom: 30px; } /* title centered on the X */
+.panel .xbar + h3 { min-height: 36px; display: flex; align-items: center; padding-right: 46px; margin-bottom: 22px; }
+.panel .xbar + h3 + p { margin-top: -16px; } /* a subtitle stays with its title */
 .x { position: absolute; right: 0; top: 0; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--lacquer); cursor: pointer; color: var(--text); }
 .x svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
 .x:hover { border-color: rgba(220,171,85,.55); }
