@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214140000">
+<meta name="pips-build" content="20261214160000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -424,9 +424,61 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   #sheet tr.sub td:first-child { font-size: 11.5px; }
   #sheet tr.sub td.v { font-size: 13.5px; }
 }
+
+/* Home screen: shown at launch and from Menu > Home */
+.home { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; place-items: center;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(700px 480px at 50% 12%, rgba(220,171,85,.13), transparent 65%), var(--ink); transition: opacity .25s; }
+.home.out { opacity: 0; pointer-events: none; }
+.homeIn { width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; animation: homeIn .5s ease-out both; }
+@keyframes homeIn { from { opacity: 0; transform: translateY(10px); } }
+.scene { width: 140px; height: 140px; margin: -6px 0 16px; position: relative; }
+.scene canvas { position: relative; z-index: 1; width: 100% !important; height: 100% !important; display: block; }
+.scene::after { content: ""; position: absolute; left: 50%; bottom: 10px; width: 80px; height: 14px; margin-left: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); animation: shade 5s ease-in-out infinite; }
+@keyframes shade { 50% { transform: scale(.86); opacity: .75; } }
+.homeT { font-family: var(--display); font-weight: 800; font-size: 46px; letter-spacing: -.02em; margin: 0; line-height: 1; }
+.homeT span { color: var(--brass); }
+.homeSub { margin: 8px 0 30px; color: var(--muted); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; }
+.homeBtns { width: 100%; display: grid; gap: 10px; }
+.homeBtns .roll { width: 100%; padding: 15px 20px; font-size: 16px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.homeBtns .roll small { font-family: var(--body); font-weight: 600; font-size: 12px; letter-spacing: 0; opacity: .7; }
+.hb { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,.02); border-radius: 14px; padding: 14px 18px; cursor: pointer; color: var(--text); transition: border-color .2s, background .2s; }
+.hb b { font-family: var(--display); font-weight: 700; font-size: 16px; }
+.hb small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.hb::after { content: "\203A"; color: var(--brass); font-size: 22px; line-height: 1; }
+.hb:active { background: rgba(220,171,85,.08); border-color: var(--brass-deep); }
+@media (hover: hover) { .hb:hover { border-color: var(--brass-deep); background: rgba(220,171,85,.06); } }
+.hb.lead { border-color: rgba(220,171,85,.55); background: rgba(220,171,85,.08); }
+.hb.lead b { color: var(--brass); }
+.hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hrow .hb { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.hrow .hb::after { display: none; }
+.homeLinks { margin-top: 26px; display: flex; gap: 6px; align-items: center; color: var(--line); }
+.homeLinks button { border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 8px 10px; cursor: pointer; border-radius: 8px; }
+.homeLinks button:active { color: var(--text); }
+.brand { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (max-height: 700px) { .scene { width: 104px; height: 104px; margin: -6px 0 10px; } .scene::after { width: 60px; margin-left: -30px; } .homeT { font-size: 34px; } .homeSub { margin: 6px 0 18px; } .homeBtns { gap: 8px; } .homeBtns .roll { padding: 12px 18px; } .hb { padding: 10px 16px; } .hb b { font-size: 15px; } .hb small { font-size: 12px; } .homeLinks { margin-top: 12px; } }
 </style>
 </head>
 <body>
+<div class="home" id="home">
+  <div class="homeIn">
+    <div class="scene" id="scene" aria-hidden="true"></div>
+    <h1 class="homeT">Pips<span>.</span></h1>
+    <p class="homeSub">Five dice &#xb7; thirteen boxes</p>
+    <div class="homeBtns">
+      <button class="roll" id="hCont" hidden>Continue game<small id="hContSub"></small></button>
+      <button class="hb" data-n="bot"><span><b>Play vs CPU</b><br><small>Take on the computer</small></span></button>
+      <button class="hb" data-n="online"><span><b>Play a friend online</b><br><small>Send an invite to their phone</small></span></button>
+      <div class="hrow">
+        <button class="hb" data-n="join"><b>Join</b><small>Enter a code</small></button>
+        <button class="hb" data-n="2"><b>Pass &amp; play</b><small>Two on one phone</small></button>
+      </div>
+      <button class="hb" data-n="1"><span><b>Solo</b><br><small>Chase a high score</small></span></button>
+    </div>
+    <nav class="homeLinks" aria-label="More"><button id="hSet">Settings</button>&#xb7;<button id="hStats">Stats</button>&#xb7;<button id="hRules">How to play</button></nav>
+  </div>
+</div>
 <div class="app">
   <header class="top">
     <div class="brand">
@@ -442,6 +494,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="menuWrap">
         <button class="ghost menuBtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
         <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" id="homeBtn">Home</button>
           <button role="menuitem" id="setBtn">Settings</button>
           <button role="menuitem" id="statsBtn">Stats</button>
           <button role="menuitem" id="rulesBtn">Rules</button>
@@ -497,6 +550,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   </div>
 </div>
 
+<div class="veil" id="leaveDlg" hidden>
+  <div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="leaveTitle">
+    <h3 id="leaveTitle">Leave this game?</h3>
+    <p id="leaveText">Your current game will be lost.</p>
+    <div class="row">
+      <button class="ghost" id="leaveNo">Keep playing</button>
+      <button class="roll" id="leaveYes">Leave game</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil" id="joinDlg" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
     <h3 id="joinTitle">Join a game</h3>
@@ -530,7 +594,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div id="overBody"></div>
     <div class="row">
       <button class="ghost" id="overView">View scorecard</button>
-      <button class="ghost" id="overChange">Change players</button>
+      <button class="ghost" id="overChange">Home</button>
       <button class="roll" id="overAgain">Play again</button>
     </div>
   </div>
@@ -786,7 +850,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   /* ================= sound ================= */
   let ac = null, master = null; // every sound goes through master, the volume setting
   function audio() {
-    if (muted || document.visibilityState === 'hidden') return null; // no sound from the background
+    if (muted || document.visibilityState === 'hidden' || document.body.classList.contains('at-home')) return null; // no sound from the background
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -2089,7 +2153,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   addEventListener('keydown', () => { usingKeys = true; }, true);
   addEventListener('pointerdown', () => { usingKeys = false; }, true);
   function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
-  const anyOpen = () => !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  const anyOpen = () => document.body.classList.contains('at-home') || !$('leaveDlg').hidden || !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
   $('rollBtn').addEventListener('click', () => doThrow());
   $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
@@ -2176,10 +2240,97 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('setupCancel').addEventListener('click', () => { $('setup').hidden = true; });
   $('setupGo').addEventListener('click', () => {
     $('setup').hidden = true;
-    if (pickN === 'online') { hostGame(); return; }
     if (pickN === 'join') { openJoin(); return; }
-    store.set('pips-mode', pickN); leaveOnline(); startGame(pickN);
+    const n = pickN; confirmLeave(() => begin(n), n === 'online' ? 'Leave game' : 'New game');
   });
+  function begin(n) {
+    hideHome();
+    if (n === 'online') { hostGame(); return; }
+    store.set('pips-mode', n); leaveOnline(); startGame(n);
+  }
+  // ---- leaving a game in progress asks first ----
+  const scored = () => state.players.some(pl => CATS.some(c => pl.scores[c.id] !== null));
+  const inProgress = () => !!state && !state.over && (online() ? net.connected : (state.round > 1 || state.rolled || scored()));
+  let leaveGo = null;
+  function confirmLeave(go, yes) {
+    if (!inProgress()) { go(); return; }
+    leaveGo = go;
+    $('leaveText').textContent = online() ? 'This ends the online game for both of you.' : 'The game in progress will be lost.';
+    $('leaveYes').textContent = yes || 'Leave game';
+    $('leaveDlg').hidden = false; kbFocus($('leaveNo'));
+  }
+  $('leaveNo').addEventListener('click', () => { $('leaveDlg').hidden = true; leaveGo = null; });
+  $('leaveYes').addEventListener('click', () => { $('leaveDlg').hidden = true; const go = leaveGo; leaveGo = null; if (go) go(); });
+  // ---- home screen ----
+  const home = $('home');
+  // ---- home screen die: one of the game's own dice, turning slowly under the same warm lights ----
+  const homeDie = {};
+  function homeDieStart() {
+    if (!has3D || !window.THREE || homeDie.failed) return;
+    if (!homeDie.r) {
+      try {
+        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        r.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
+        r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+        const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+        cam.position.set(0, 0.35, 3.75); cam.lookAt(0, 0, 0);
+        sc.add(new THREE.HemisphereLight(0xffe6c8, 0x2a2c34, 0.85));
+        const key = new THREE.DirectionalLight(0xffd9a8, 1.05); key.position.set(-3, 5, 4); sc.add(key);
+        const rim = new THREE.PointLight(0xdcab55, 0.9, 12); rim.position.set(3, 1.5, -2.5); sc.add(rim);
+        const mesh = new THREE.Mesh(roundedBox(1, 0.13, 8), FACE_VALS.map(n => new THREE.MeshStandardMaterial({ map: faceTexture(n), roughness: .45, metalness: 0 })));
+        sc.add(mesh);
+        $('scene').appendChild(r.domElement);
+        Object.assign(homeDie, { r, sc, cam, mesh, look: settings.dice, size: 0, raf: 0, t0: performance.now() });
+      } catch (e) { homeDie.failed = true; $('scene').style.visibility = 'hidden'; return; }
+    }
+    if (!homeDie.raf) homeDie.raf = requestAnimationFrame(homeDieFrame);
+  }
+  function homeDieFrame(now) {
+    homeDie.raf = 0;
+    if (!document.body.classList.contains('at-home')) return; // stops when the home screen goes away
+    const { r, sc, cam, mesh } = homeDie, el = $('scene'), w = el.clientWidth;
+    if (w && w !== homeDie.size) { r.setSize(w, w, false); homeDie.size = w; }
+    if (homeDie.look !== settings.dice) { // dice color changed in Settings
+      mesh.material.forEach((m, k) => { m.map.dispose(); m.map = faceTexture(FACE_VALS[k]); m.needsUpdate = true; });
+      homeDie.look = settings.dice;
+    }
+    const t = (now - homeDie.t0) / 1000;
+    mesh.rotation.set(0.62 + Math.sin(t * 0.37) * 0.3, 0.7 + t * 0.42, Math.sin(t * 0.29) * 0.18);
+    mesh.position.y = Math.sin(t * 1.25) * 0.05;
+    r.render(sc, cam);
+    homeDie.raf = requestAnimationFrame(homeDieFrame);
+  }
+  const modeName = () => state.mode === 'bot' ? 'vs CPU' : state.mode === '1' ? 'Solo' : 'Pass & play';
+  let homeT = 0;
+  function showHome() {
+    showMenu(false); clearTimeout(homeT);
+    const cont = inProgress() && !online();
+    $('hCont').hidden = !cont;
+    if (cont) $('hContSub').textContent = modeName() + ' \u00b7 Round ' + state.round + ' of 13';
+    home.querySelector('.hb[data-n="bot"]').classList.toggle('lead', !cont);
+    home.classList.remove('out'); home.hidden = false; document.body.classList.add('at-home');
+    home.scrollTop = 0; homeDieStart();
+  }
+  function hideHome() {
+    if (home.hidden) return;
+    document.body.classList.remove('at-home'); home.classList.add('out');
+    clearTimeout(homeT); homeT = setTimeout(() => { home.hidden = true; home.classList.remove('out'); }, 260);
+  }
+  $('hCont').addEventListener('click', () => { hideHome(); if (isBot()) setTimeout(botTurn, 400); });
+  home.querySelectorAll('.hb').forEach(b => b.addEventListener('click', () => {
+    const n = b.dataset.n;
+    if (n === 'join') { openJoin(); return; }
+    confirmLeave(() => begin(n), 'New game');
+  }));
+  $('hSet').addEventListener('click', () => $('setBtn').click());
+  $('hStats').addEventListener('click', openStats);
+  $('hRules').addEventListener('click', () => $('rulesBtn').click());
+  const goHome = () => {
+    if (online() && inProgress()) confirmLeave(() => { leaveOnline(); startGame(store.get('pips-mode', 'bot')); showHome(); });
+    else { if (online()) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); } showHome(); }
+  };
+  $('homeBtn').addEventListener('click', () => { showMenu(false); goHome(); });
+  document.querySelector('.brand').addEventListener('click', goHome);
   $('overAgain').addEventListener('click', () => { $('over').hidden = true; startGame(state.mode); });
   // ---- join with a code ----
   const cleanCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -2198,9 +2349,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const code = cleanCode($('joinCode').value);
     if (code.length !== 5 || [...code].some(ch => !ALPH.includes(ch))) { $('joinErr').textContent = 'That doesn\u2019t look like a game code. Check the letters and try again.'; $('joinErr').hidden = false; return; }
     $('joinCode').blur(); $('joinDlg').hidden = true;
-    leaveOnline(); joinGame(code);
+    confirmLeave(() => { hideHome(); leaveOnline(); joinGame(code); });
   });
-  $('inviteCancel').addEventListener('click', () => { $('invite').hidden = true; if (!net.connected) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); } });
+  $('inviteCancel').addEventListener('click', () => { $('invite').hidden = true; if (!net.connected) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); showHome(); } });
   // Copy button next to the invite link. Clipboard API first; the select-and-copy fallback covers older browsers.
   $('inviteCopy').addEventListener('click', async () => {
     const el = $('inviteLink'), btn = $('inviteCopy');
@@ -2219,11 +2370,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     try { await navigator.clipboard.writeText(url); inviteStatus('Link copied. Paste it in a text to your opponent.'); }
     catch (e) { $('inviteLink').select(); inviteStatus('Copy the link above and send it to your opponent.'); }
   });
-  $('overChange').addEventListener('click', () => { $('over').hidden = true; openSetup(); });
+  $('overChange').addEventListener('click', () => { $('over').hidden = true; goHome(); });
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg', 'leaveDlg'].forEach(id => $(id).hidden = true); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
@@ -2613,13 +2764,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const resume = savedOnline();
     if (resume && (!join || join.toUpperCase() === resume.code)) {
       if (join) history.replaceState(null, '', location.pathname);
+      home.hidden = true;
       if (resume.me === 0) resumeHost(resume); else joinGame(resume.code, resume.state);
       return;
     }
     const ok = st => st && Array.isArray(st.players) && st.mode && st.mode !== 'online' && Array.isArray(st.dice);
     const saved = store.get('pips-save', null);
     if (!(data && ok(data.state)) && !join && ok(saved)) {
-      if (saved.over) { startGame(saved.mode); return; }
+      if (saved.over) { startGame(saved.mode); showHome(); return; }
       data = { state: saved };
     }
     if (!join && data && ok(data.state)) {
@@ -2627,10 +2779,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       state.players.forEach((pl, i) => { if (!pl.short) pl.short = state.players.length === 1 ? 'Score' : 'P' + (i + 1); });
       if (renderer) placeAtRest();
       render();
-      if (isBot()) setTimeout(botTurn, 500);
+      showHome(); // Continue resumes it (and the CPU's turn, if it was mid-turn)
     } else {
-      if (join && /^[A-Z0-9]{5}$/i.test(join)) joinGame(join.toUpperCase());
-      else startGame(pickN === 'online' ? 'bot' : pickN);
+      if (join && /^[A-Z0-9]{5}$/i.test(join)) { home.hidden = true; joinGame(join.toUpperCase()); }
+      else { startGame(pickN === 'online' ? 'bot' : pickN); showHome(); }
     }
   }
   window.claude?.hot?.snapshot?.(() => ({ state }));
