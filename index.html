@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261213120000">
+<meta name="pips-build" content="20261213130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1006,12 +1006,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // Tray interior bounds plus the hold rail. 'wide' suits landscape; 'tall' is sized to fill a portrait stage,
   // with the play area filling the view and the hold row along the bottom edge.
   const srgb = hex => new THREE.Color(hex).convertSRGBToLinear();
-  function rrShape(w, h, r) {
+  function rrShape(w, h, r, rl = r) { // rounded rectangle; rl = radius of the two corners on the -x side
     const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
-    sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+    sh.moveTo(x + rl, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
     sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
-    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    sh.lineTo(x + rl, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - rl);
+    sh.lineTo(x, y + rl); sh.quadraticCurveTo(x, y, x + rl, y);
     return sh;
   }
   function woodTexture() {
@@ -1101,8 +1101,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     felt.rotation.x = -Math.PI / 2; felt.position.set(cx, 0, cz); felt.receiveShadow = true; trayGroup.add(felt);
     // one-piece frame with rounded corners (the physics walls are separate, invisible and full height)
     const T = 0.16, H = 0.3, RI = 0.1;
-    const ring = (ow, od, orad, iw, id, irad) => { const sh = rrShape(ow, od, orad); sh.holes.push(rrShape(iw, id, irad)); return sh; };
-    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + 2 * T, d + 2 * T, RI + T, w, d, RI),
+    // on phones the frame's two outer corners on the shelf side are square, so the frame runs straight into the shelf
+    const ring = (ow, od, orad, iw, id, irad, orl = orad) => { const sh = rrShape(ow, od, orad, orl); sh.holes.push(rrShape(iw, id, irad)); return sh; };
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + 2 * T, d + 2 * T, RI + T, w, d, RI, t.kind === 'wide' ? RI + T : 0.001),
       { depth: H, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 12 }), trayMats.wood);
     frame.rotation.x = -Math.PI / 2; frame.position.set(cx, 0, cz); frame.receiveShadow = true; trayGroup.add(frame); // no shadow onto the felt
     const inlay = new THREE.Mesh(new THREE.ExtrudeGeometry(ring(w + T * 1.3, d + T * 1.3, RI + T * .65, w + T * .7, d + T * .7, RI + T * .35),
