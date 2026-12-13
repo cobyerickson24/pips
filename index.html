@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214073000">
+<meta name="pips-build" content="20261214080000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -147,6 +147,7 @@ button { font: inherit; color: inherit; }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .nm small.none { color: var(--muted); font-weight: 600; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 
 /* 3D stage */
@@ -1891,7 +1892,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on ? name : pl.bot || (online() && i !== net.me) ? name + ' \u00b7 throwing' : name === 'You' ? 'Your turn' : name + '\u2019s turn';
-      return `<div class="who ${on ? 'cur' : ''}"><span class="nm"><span>${label}</span><small>${pl.lastNote || '&nbsp;'}</small></span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="nm"><span>${label}</span>${pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
