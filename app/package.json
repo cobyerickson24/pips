@@ -2,7 +2,7 @@
   "name": "pips-app",
   "private": true,
   "version": "1.0.0",
-  "description": "Pips as an iPhone app (Capacitor wrapper around ../index.html)",
+  "description": "Quint as an iPhone app (Capacitor wrapper around ../index.html)",
   "scripts": {
     "build": "node build.mjs",
     "sync": "node build.mjs && npx cap sync ios",

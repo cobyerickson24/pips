@@ -1,6 +1,6 @@
 {
-  "name": "Pips",
-  "short_name": "Pips",
+  "name": "Quint",
+  "short_name": "Quint",
   "description": "A five-dice scoring game with 3D physics dice.",
   "start_url": "./",
   "scope": "./",

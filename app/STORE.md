@@ -1,13 +1,13 @@
 # App Store listing and submission checklist
 
-Everything to fill in on App Store Connect for **Pips: Dice Game**. Copy the text blocks as they are.
+Everything to fill in on App Store Connect for **Quint: Dice Game**. Copy the text blocks as they are.
 Character limits are Apple's; every block below fits.
 
 ## App information (left sidebar → App Information)
 
 | Field | Value |
 |---|---|
-| Name | Pips: Dice Game |
+| Name | Quint: Dice Game |
 | Subtitle (30) | Roll, hold and score five dice |
 | Primary category | Games → Board |
 | Secondary category | Games → Casual |
@@ -36,7 +36,7 @@ Real 3D dice that tumble, bounce and settle in a wooden tray. Play the computer,
 **Description (4000)**
 
 ```
-Pips is the classic five-dice game, with dice that feel real.
+Quint is the classic five-dice game, with dice that feel real.
 
 Throw five dice into a felt-lined wooden tray and watch them tumble, bounce off the walls and settle. Hold the ones you want, throw again up to three times, then pick a box on your scorecard. Thirteen turns, thirteen boxes, one final score.
 
@@ -48,7 +48,7 @@ WAYS TO PLAY
 
 THE DETAILS
 • Real physics: every throw is different, and the dice land where they land
-• Upper section bonus, full houses, straights and the 50-point Pips (five of a kind), with +100 for every extra Pips
+• Upper section bonus, full houses, straights and the 50-point Quint (five of a kind), with +100 for every extra Quint
 • Your game is saved automatically. Close the app and pick up right where you left off
 • Stats for your best scores, wins and records
 • Choose your dice, felt and wood
@@ -92,7 +92,7 @@ Suggested set, in this order:
 - Notes:
 
 ```
-Pips is a five-dice game. No account or sign-in is needed.
+Quint is a five-dice game. No account or sign-in is needed.
 
 The quickest way to try it: tap "Play vs CPU" on the home screen, tap Throw, tap dice to hold them, then tap a box on the scorecard.
 

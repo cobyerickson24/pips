@@ -1,9 +1,9 @@
-# Pips for iPhone
+# Quint for iPhone
 
-The App Store version of Pips. It is the same game as the website (`../index.html`), wrapped in a native
+The App Store version of Quint. It is the same game as the website (`../index.html`), wrapped in a native
 iPhone app with [Capacitor](https://capacitorjs.com). The app bundles the 3D, physics and online-play
 libraries and the fonts, so it opens instantly and works offline (online play still needs the internet).
-It also adds vibration on your throws, holds, scores and Pips.
+It also adds vibration on your throws, holds, scores and Quints.
 
 ## First time on your Mac
 

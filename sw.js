@@ -1,4 +1,4 @@
-// Pips service worker: always try the network first, so opening the app shows the newest
+// Quint service worker: always try the network first, so opening the app shows the newest
 // version instead of an old saved copy. The saved copy is only used when the network is
 // unavailable or very slow, which also lets the game open offline.
 const CACHE = 'pips-v1';
