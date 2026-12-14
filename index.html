@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214120000">
+<meta name="pips-build" content="20261214130000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1808,6 +1808,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (lost) { rain(); sadTrombone(); } else if (tieTop) chime(false); else { confetti(); chime(true); }
       kbFocus($('overAgain'));
     }, 600);
+    if (!lost && !tieTop || newBest) askReview();
+  }
+  // App only: after a good moment (a win or a new best), once the player has finished a few games,
+  // ask iOS to show its rating popup. At most once every 60 days; iOS also limits it to 3 times a year.
+  function askReview() {
+    const R = APP && Capacitor.Plugins && Capacitor.Plugins.InAppReview;
+    if (!R || (stats && stats.games || 0) < 3) return;
+    const last = store.get('quint-review', 0);
+    if (Date.now() - last < 60 * 864e5) return;
+    store.set('quint-review', Date.now());
+    setTimeout(() => { try { R.requestReview().catch(() => {}); } catch (e) {} }, 2600);
   }
 
   /* ================= stats ================= */

@@ -9,6 +9,7 @@
     "ios": "node build.mjs && npx cap sync ios && npx cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/in-app-review": "7.1.0",
     "@capacitor/app": "7.1.2",
     "@capacitor/core": "7.6.11",
     "@capacitor/haptics": "7.0.5",
