@@ -8,7 +8,7 @@ Character limits are Apple's; every block below fits.
 | Field | Value |
 |---|---|
 | Name | Quint: Dice Game |
-| Subtitle (30) | Roll, hold and score five dice |
+| Subtitle (30) | Classic 3D roll & score game |
 | Primary category | Games → Board |
 | Secondary category | Games → Casual |
 | Content rights | No, it does not contain, show or access third-party content |
@@ -58,10 +58,10 @@ THE DETAILS
 No accounts, no ads, no tracking.
 ```
 
-**Keywords (100):** commas, no spaces after them. Don't use other games' names; Apple rejects trademarked words.
+**Keywords (100):** commas, no spaces after them. Words already in the name or subtitle (Quint, dice, game, classic, 3D, roll, score) are searched anyway, so they're left out here. Don't use other games' names; Apple rejects trademarked words.
 
 ```
-dice,dice game,five dice,roll,board game,classic,family,poker dice,score,3d dice,friends,multiplayer
+five dice,board game,family,poker dice,friends,multiplayer,strategy,two player,offline,party,yacht
 ```
 
 | Field | Value |
