@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215000000">
+<meta name="pips-build" content="20261215010000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -788,7 +788,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     return {
       mode: String(mode), players,
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      cur: 0, round: 1, rollsLeft: 3, rolled: false, over: false, last: null,
+      cur: 0, first: 0, round: 1, rollsLeft: 3, rolled: false, over: false, last: null,
       dice: Array.from({ length: 5 }, () => ({ v: rnd6(), held: false })),
     };
   }
@@ -1716,8 +1716,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       d.held = false;
     });
     state.rollsLeft = 3; state.rolled = false; hintIdx = [];
-    state.cur++;
-    if (state.cur >= state.players.length) { state.cur = 0; state.round++; }
+    state.cur = (state.cur + 1) % state.players.length;
+    if (state.cur === (state.first || 0)) state.round++; // a round ends when it's back to whoever threw first
     if (state.round > 13) { state.over = true; state.round = 13; finish(); }
     else if (state.players.length > 1) flash(state.players[state.cur].bot ? "Computer's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
     render();
@@ -2379,7 +2379,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   };
   $('homeBtn').addEventListener('click', () => { showMenu(false); goHome(); });
   document.querySelector('.brand').addEventListener('click', goHome);
-  $('overAgain').addEventListener('click', () => { $('over').hidden = true; startGame(state.mode); });
+  // Play again: against a friend (online or pass & play) the winner of the last game throws first; a tie takes turns
+  $('overAgain').addEventListener('click', () => {
+    $('over').hidden = true;
+    const n = state.players.length;
+    if (n < 2 || state.mode === 'bot') { startGame(state.mode); return; }
+    const t = state.players.map(pl => totals(pl).total), top = Math.max(...t), best = t.map((x, i) => x === top ? i : -1).filter(i => i >= 0);
+    if (best.length === 1) startGame(state.mode, best[0], true);
+    else startGame(state.mode, ((state.first || 0) + 1) % n, false);
+  });
   // ---- join with a code ----
   const cleanCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   function openJoin() {
@@ -2430,16 +2438,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (/^[1-5]$/.test(e.key)) toggleHold(readoutOrder()[+e.key - 1]);
   });
 
-  function startGame(mode) {
+  function startGame(mode, first, won) {
     if (mode !== 'online') mode = okMode(mode);
     gameId++; botActing = false; pipsAuto = false; botMsg = ''; settleWaiters = [];
     state = newState(mode);
+    if (first) { state.first = state.cur = first % state.players.length; }
     hintIdx = []; rolling = false;
     if (renderer) placeAtRest();
     render();
-    if (online()) { if (net.connected) { flash(myTurn() ? 'You throw first' : 'Opponent throws first'); sync(); } }
+    if (online()) { if (net.connected) { flash(myTurn() ? (won ? 'You won, you throw first' : 'You throw first') : (won ? 'Opponent won, they throw first' : 'Opponent throws first')); sync(); } }
     else if (state.mode === 'bot') flash('You throw first');
-    else if (state.players.length > 1) flash('Player 1 is up');
+    else if (state.players.length > 1) flash(state.players[state.cur].name + (won ? ' won, throws first' : ' is up'));
   }
 
   /* ================= online play ================= */
@@ -2675,7 +2684,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       railLayout();
     }
     if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Pips!' : 'Opponent rolled Pips!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
-    if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur > 0)) flash(myTurn() ? 'Your turn' : "Opponent's turn");
+    if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur !== (state.first || 0))) flash(myTurn() ? 'Your turn' : "Opponent's turn");
     if (!wasOver && state.over) finish();
     if (!state.over && !$('over').hidden) $('over').hidden = true;
     saveOnline();
