@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214191000">
+<meta name="pips-build" content="20261214200000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -457,14 +457,18 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 }
 
 /* Home screen: shown at launch and from Menu > Home */
-.home { position: fixed; inset: 0; z-index: 20; overflow: auto; display: grid; place-items: center;
+.home { position: fixed; inset: 0; z-index: 20; overflow: auto; overflow-x: hidden; display: grid; place-items: center;
   padding: max(24px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   background: radial-gradient(700px 480px at 50% 12%, rgba(220,171,85,.13), transparent 65%), var(--ink); transition: opacity .25s; }
 .home.out { opacity: 0; pointer-events: none; }
 .homeIn { width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; animation: homeIn .5s ease-out both; }
 @keyframes homeIn { from { opacity: 0; transform: translateY(10px); } }
 .scene { width: 100%; aspect-ratio: 2 / 1; margin: -10px 0 8px; position: relative; flex: none; } /* the dice hero: as wide as the buttons, or smaller so the home screen never scrolls (fitHero) */
-.scene canvas { position: relative; z-index: 1; width: 100% !important; height: 100% !important; display: block; }
+.scene canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; display: block; pointer-events: none;
+  /* the canvas is bigger than its box (to the screen's sides, and above and below), and its edges fade out, so dice
+     come in from the edge of the phone and no line shows where the drawing stops */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
 .homeT { font-family: var(--display); font-weight: 800; font-size: 46px; letter-spacing: -.02em; margin: 0; line-height: 1; }
 .homeT span { color: var(--brass); }
 .homeIn .homeT { margin-bottom: 28px; }
@@ -2459,7 +2463,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     homeDie.raf = 0;
     if (!document.body.classList.contains('at-home')) return; // stops when the home screen goes away
     const D = homeDie, { r, cam, dice, qa, qb } = D, el = $('scene'), w = el.clientWidth, h = el.clientHeight;
-    if (w && h && w + 'x' + h !== D.size) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); D.size = w + 'x' + h; }
+    if (w && h && w + 'x' + h + 'x' + innerWidth !== D.size) {
+      // draw past the box: out to the screen's sides (at most 1.13x wide, so a throw still starts out of sight) and
+      // 1.5x tall, at the same scale, so the dice land in the same place and look the same size
+      const W = Math.round(Math.min(innerWidth, w * 1.13)), H = Math.round(h * 1.5);
+      r.setSize(W, H); cam.aspect = W / H; cam.fov = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * H / h) * 180 / Math.PI;
+      cam.updateProjectionMatrix(); D.size = w + 'x' + h + 'x' + innerWidth;
+    }
     if (D.play) {
       // recorded at 60 a second; blend between recorded frames so 120 Hz screens stay smooth
       const { frames, t0 } = D.play, last = frames.length - 1, sf = Math.max(0, (now - t0) / (1000 / 60));
