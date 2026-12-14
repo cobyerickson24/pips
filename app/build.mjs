@@ -37,5 +37,5 @@ copy(path.join(nm, 'cannon/build/cannon.min.js'), 'vendor/cannon.min.js');
 copy(path.join(nm, 'peerjs/dist/peerjs.min.js'), 'vendor/peerjs.min.js');
 copy(path.join(site, 'sounds'), 'sounds');
 copy(path.join(here, 'fonts'), 'fonts');
-for (const f of ['icon-180.png', 'icon-192.png', 'apple-touch-icon.png']) copy(path.join(site, f), f);
+for (const f of ['icon-180.png', 'icon-192.png', 'apple-touch-icon.png', 'quint-icon-180.png', 'quint-icon-192.png']) copy(path.join(site, f), f);
 console.log('built app/www');
