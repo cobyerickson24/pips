@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215010000">
+<meta name="pips-build" content="20261215013000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -148,9 +148,9 @@ button { font: inherit; color: inherit; }
 .seat { display: none; }
 .seat .who { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.02); flex: 1; transition: box-shadow .3s, background .3s; }
 .seat .who.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.08); }
-.seat .av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 9.5px; letter-spacing: -.02em; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); transition: background .3s, color .3s; }
+.seat .av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 9px; letter-spacing: -.02em; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); transition: background .3s, color .3s; }
 .seat .who.cur .av { background: var(--brass); color: #1d1505; box-shadow: none; }
-@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 24px; height: 24px; font-size: 8px; } }
+@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 28px; height: 28px; font-size: 7.5px; } }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
