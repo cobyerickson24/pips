@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215060000">
+<meta name="pips-build" content="20261215080000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1442,18 +1442,24 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     ];
   }
   let lastFit = '';
-  const ONLINE_A = 0.40; // the shared online tray's shape (width / height of a typical phone's play area)
+  const ONLINE_A = 0.40; // the shared online tray's shape when the two phones haven't agreed one (an older version on either side)
+  // online, both phones build the same tray: when a game starts they agree on a shape halfway between their two play areas
+  const trayA = () => (state && state.trayA) || ONLINE_A;
+  const myStageA = () => { const s = $('stage'); return s && s.clientHeight ? s.clientWidth / s.clientHeight : 0; };
+  // halfway (geometric) between the two, but never more than 15% wider than the taller phone's play area, so that phone
+  // never gets a deep wood shelf at the bottom; the wider phone takes the rest as a thicker frame at the sides
+  const agreeA = (a, b) => { a = a || b; b = b || a; return a ? Math.min(.62, Math.max(.3, Math.min(Math.sqrt(a * b), Math.min(a, b) / .85))) : ONLINE_A; };
   function fit() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    const key = w + 'x' + h + (online() ? ':online' : '');
+    const key = w + 'x' + h + (online() ? ':online' + trayA() : '');
     if (!w || !h || key === lastFit) return; // nothing changed: don't touch the canvas
     lastFit = key;
     renderer.setSize(w, h, false);
     const a = w / h;
     camera.aspect = a;
     portrait = a < 0.85;
-    // online, every phone builds the same tray (ONLINE_A), so the other player's throw replays exactly as they saw it
-    const ta0 = online() ? ONLINE_A : a;
+    // online, both phones build the same tray (trayA), so the other player's throw replays exactly as they saw it
+    const ta0 = online() ? trayA() : a;
     const want = portrait ? trayFor('tall', ta0) : trayFor('wide');
     if (!tray || want.kind !== tray.kind || (portrait && Math.abs(tray.a - ta0) > (online() ? 1e-6 : 0.005))) {
       if (rolling) trayPending = want;
@@ -2638,7 +2644,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function startGame(mode, first, won) {
     if (mode !== 'online') mode = okMode(mode);
     gameId++; botActing = false; pipsAuto = false; botMsg = ''; settleWaiters = [];
+    const keepA = mode === 'online' && online() ? state.trayA : 0; // a rematch keeps the tray the two phones agreed
     state = newState(mode);
+    if (keepA) state.trayA = keepA;
     if (first) { state.first = state.cur = first % state.players.length; }
     hintIdx = []; rolling = false;
     if (renderer) placeAtRest();
@@ -2743,7 +2751,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       clearTimeout(slow);
       net.connected = true; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
       if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Opponent joined. You throw first' : 'Opponent is back'); chime(false); }
-      else send({ t: 'hello', state });
+      else send({ t: 'hello', state, a: myStageA() });
       render();
     });
     c.on('data', m => { if (net.conn === c) net.lastRecv = performance.now(); onData(m); });
@@ -2859,6 +2867,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // After a drop, whichever phone saw the later move of this same game has the true game: keep that one.
       const s = m.state;
       if (s && s.mode === 'online' && s.id === state.id && (s.seq || 0) > (state.seq || 0)) applyState(s, false);
+      // the tray's shape is settled before anyone throws (an older phone sends no size: it only knows ONLINE_A);
+      // once the game is under way it stays as it is, so a reconnect never moves the dice
+      const fresh = state.round === 1 && !state.rolled && state.players.every(pl => Object.values(pl.scores).every(v => v == null));
+      if (fresh) state.trayA = typeof m.a === 'number' ? agreeA(myStageA(), m.a) : ONLINE_A;
+      else if (!state.trayA) state.trayA = ONLINE_A;
+      render(); // rebuild the tray to the agreed shape before the dice positions go out
       send({ t: 'welcome', you: 1, state }); sendDice();
     }
     else if (m.t === 'state') applyState(m.state, m.rolling);
