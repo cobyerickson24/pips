@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215030000">
+<meta name="pips-build" content="20261215040000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -356,6 +356,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .modes small { margin-top: 2px; font-size: 12.5px; }
 /* Settings */
 .set { margin: 0 0 18px; }
+.setLinks { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--muted, #8794a5); }
+.setLinks a { color: inherit; text-decoration: underline; text-underline-offset: 2px; padding: 6px 2px; }
 .set > label, .set > .set-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .set-h b { font-family: var(--body); letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--text); font-weight: 600; }
 .set .seg { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
@@ -641,6 +643,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="set-h">Wood</div>
       <div class="sw" id="woodSw" role="radiogroup" aria-label="Wood"></div>
     </div>
+    <p class="setLinks"><a href="https://cobyerickson24.github.io/pips/support.html" target="_blank" rel="noopener">Help &amp; support</a> &middot; <a href="https://cobyerickson24.github.io/pips/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
   </div>
 </div>
 
