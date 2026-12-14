@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215060000">
+<meta name="pips-build" content="20261215070000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -355,6 +355,19 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .modes b { font-family: var(--display); font-weight: 700; font-size: 17px; }
 .modes small { margin-top: 2px; font-size: 12.5px; }
 /* Settings */
+/* laptops and desktops: a "made for phones" page in place of the game, for now */
+.desk body > :not(.deskGate):not(script) { display: none !important; }
+.deskGate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px 16px; background: var(--ink); text-align: center; }
+.deskGate[hidden] { display: none; }
+.dgIn { max-width: 420px; }
+.deskGate h1 { font-family: var(--display); font-weight: 800; font-size: 56px; letter-spacing: -.02em; margin: 0 0 18px; color: var(--text); line-height: 1; }
+.deskGate h1 span { color: var(--brass); }
+.dgLead { font-family: var(--display); font-weight: 700; font-size: 20px; margin: 0 0 6px; color: var(--text); }
+.dgSub { margin: 0 0 22px; color: var(--muted); font-size: 16px; }
+.dgQR { width: 196px; height: 196px; margin: 0 auto; padding: 10px; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0,0,0,.4); }
+.dgQR:empty { display: none; }
+.dgQR svg { display: block; width: 100%; height: 100%; }
+.dgUrl { margin: 18px 0 0; font-family: var(--mono); font-size: 14px; color: var(--brass); word-break: break-all; }
 .set { margin: 0 0 18px; }
 .setLinks { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--muted, #8794a5); }
 .setLinks a { color: inherit; text-decoration: underline; text-underline-offset: 2px; padding: 6px 2px; }
@@ -676,10 +689,43 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
 <canvas id="fx" aria-hidden="true"></canvas>
 
+<!-- desk-gate: laptops and desktops get a "made for phones" page for now (left out of the iPhone app by app/build.mjs) -->
+<div class="deskGate" id="deskGate" hidden>
+  <div class="dgIn">
+    <h1>Quint<span>.</span></h1>
+    <p class="dgLead">Quint is made for phones.</p>
+    <p class="dgSub" id="dgSub">Scan with your phone's camera to play.</p>
+    <div class="dgQR" id="dgQR" aria-hidden="true"></div>
+    <p class="dgUrl" id="dgUrl"></p>
+  </div>
+</div>
+<script>
+(() => {
+  // a mouse or trackpad and no touch screen: a laptop or desktop. ?desktop=1 turns the game on here anyway (remembered).
+  let force = false;
+  try { if (/[?&]desktop=1\b/.test(location.search)) localStorage.setItem('quint-desktop', '1'); force = localStorage.getItem('quint-desktop') === '1'; } catch (e) {}
+  const desk = !force && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+    && (navigator.maxTouchPoints || 0) === 0 && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!desk) return;
+  window.QUINT_DESK = true;
+  document.documentElement.classList.add('desk');
+  const g = document.getElementById('deskGate'); g.hidden = false;
+  const url = location.href;
+  if (/[?&]join=/.test(url)) document.getElementById('dgSub').textContent = 'Scan with your phone’s camera to join your friend’s game.';
+  document.getElementById('dgUrl').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  s.onload = () => { try { const q = qrcode(0, 'M'); q.addData(url); q.make(); document.getElementById('dgQR').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {} };
+  document.head.appendChild(s);
+})();
+</script>
+<!-- /desk-gate -->
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
 <script>
 (() => {
+  if (window.QUINT_DESK) return; // a laptop or desktop: the "made for phones" page shows instead
   /* ================= rules & scoring ================= */
   const UPPER = ['ones','twos','threes','fours','fives','sixes'];
   const CATS = [

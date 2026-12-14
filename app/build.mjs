@@ -26,6 +26,7 @@ swap('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'vendo
 swap('https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js', 'vendor/cannon.min.js');
 swap("add('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js').catch(() => add('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'))", "add('vendor/peerjs.min.js')");
 // website-only pieces: the Home Screen manifest
+html = html.replace(/<!-- desk-gate:[\s\S]*?<!-- \/desk-gate -->\n?/, ''); // phones only; the app never shows the laptop page
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
 if (/https:\/\/(cdnjs|unpkg|fonts\.g)/.test(html)) throw new Error('build: an internet link is left in the page');
 fs.writeFileSync(path.join(www, 'index.html'), html);
