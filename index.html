@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215090000">
+<meta name="pips-build" content="20261215100000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -824,7 +824,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Opponent: ${n.s} in ${n.label}`; };
   let muted = store.get('pips-muted', false);
   // Settings page choices, kept on this device
-  const settings = Object.assign({ vibe: true, volume: 0.8, text: 'm', level: 'pro', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
+  const settings = Object.assign({ vibe: true, volume: 0.8, text: 'm', level: 'mid', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
   const saveSettings = () => store.set('pips-settings', settings);
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   const DICE = {
