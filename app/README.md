@@ -10,7 +10,7 @@ It also adds vibration on your throws, holds, scores and Quints.
 You need Xcode and Node.js (https://nodejs.org, the LTS version).
 
 ```sh
-git clone https://github.com/cobyerickson24/pips.git
+git clone https://github.com/cobyerickson24/quint.git
 cd pips/app
 npm install
 npm run ios

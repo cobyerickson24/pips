@@ -20,7 +20,7 @@ Free, all countries (or pick yours).
 
 ## App Privacy (left sidebar → App Privacy)
 
-- Privacy policy URL: `https://cobyerickson24.github.io/pips/privacy.html`
+- Privacy policy URL: `https://cobyerickson24.github.io/quint/privacy.html`
 - "Do you or your third-party partners collect data from this app?" → **No, we do not collect data from this app.**
   The label then shows **Data Not Collected**. (Online games only pass connection details through services in
   real time to link the two phones; nothing is kept, so it doesn't count as collecting under Apple's definition.)
@@ -66,8 +66,8 @@ dice,dice game,five dice,roll,board game,classic,family,poker dice,score,3d dice
 
 | Field | Value |
 |---|---|
-| Support URL | `https://cobyerickson24.github.io/pips/support.html` |
-| Marketing URL | leave empty, or `https://cobyerickson24.github.io/pips/` |
+| Support URL | `https://cobyerickson24.github.io/quint/support.html` |
+| Marketing URL | leave empty, or `https://cobyerickson24.github.io/quint/` |
 | Copyright | `2026 <your name>` |
 | Version | 1.0 |
 
