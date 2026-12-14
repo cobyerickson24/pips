@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214140000">
+<meta name="pips-build" content="20261214150000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -106,16 +106,18 @@ button { font: inherit; color: inherit; }
   .layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); /* scorecard a bit narrower: more room for the tray */ grid-template-rows: minmax(0, 1fr); gap: 10px; margin-top: 14px; align-items: stretch; }
   .table { position: static; display: flex; flex-direction: column; min-height: 0; }
   .card { min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 14px; padding: 0 2px 6px; -webkit-overflow-scrolling: touch; }
-  .top { gap: 8px; flex-wrap: nowrap; }
+  /* header uses the same two columns as the tray and scorecard, so the buttons span the scorecard exactly */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); gap: 10px; }
   .brand { gap: 8px; }
   .brand h1 { font-size: 23px; }
   .brand p { display: none; }
   .mark { width: 30px; height: 30px; padding: 5px; border-radius: 8px; }
   .mark i { width: 4.5px; height: 4.5px; }
-  .tools { gap: 6px; flex-wrap: nowrap; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools .menuWrap { min-width: 0; }
   .stat { display: none; }
   .ghost { padding: 6px 9px; font-size: 11.5px; }
-  .tools .ghost { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; font-size: 13.5px; border-radius: 11px; } /* header buttons: a comfier tap target */
+  .tools .ghost { display: inline-flex; align-items: center; min-height: 40px; width: 100%; min-width: 0; justify-content: center; padding: 0 6px; font-size: 13.5px; border-radius: 11px; white-space: nowrap; } /* header buttons: a comfier tap target */
   .turn { margin-bottom: 6px; gap: 2px 8px; }
   .turn h2 { font-size: 12.5px; }
   .round { font-size: 10.5px; }
@@ -397,12 +399,13 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 html[data-text="s"] .sheet, html[data-text="s"] .msg, html[data-text="s"] .seat, html[data-text="s"] .panel > *, html[data-text="s"] .board { zoom: .9; }
 html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat, html[data-text="l"] .panel > *, html[data-text="l"] .board { zoom: 1.12; }
 @media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
-  html[data-text="l"] .layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
+  html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
   .tools .ghost { white-space: nowrap; }
 }
 @media (max-width: 390px) {
   .tools { gap: 5px; }
-  .tools .ghost { min-height: 36px; padding: 0 9px; font-size: 12.5px; }
+  .tools .ghost { min-height: 38px; padding: 0 4px; font-size: 12.5px; }
+  .menuBtn { gap: 5px; }
   .brand h1 { font-size: 21px; }
 }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
