@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215010000">
+<meta name="pips-build" content="20261215020000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1333,7 +1333,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     inlay.rotation.x = -Math.PI / 2; inlay.position.set(cx, H + 0.022, cz); trayGroup.add(inlay);
     const wide = t.kind === 'wide', RW = wide ? 1.3 : 1.12, RL = wide ? t.rl : t.rl + 0.1;
     if (!wide) { // phones: walnut everywhere outside the felt, so the play area is one wooden board
-      const bg = new THREE.PlaneGeometry(t.vh + 2, t.vw + 2); { const pz = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < pz.count; i++) uv.setXY(i, pz.getY(i), pz.getX(i)); }
+      const bg = new THREE.PlaneGeometry(t.vh + 14, t.vw + 14); { const pz = bg.attributes.position, uv = bg.attributes.uv; for (let i = 0; i < pz.count; i++) uv.setXY(i, pz.getY(i), pz.getX(i)); }
       const board = new THREE.Mesh(bg, trayMats.wood);
       board.rotation.x = -Math.PI / 2; board.position.set(0, -0.004, 0); board.receiveShadow = true; trayGroup.add(board);
     }
@@ -1365,16 +1365,20 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     ];
   }
   let lastFit = '';
+  const ONLINE_A = 0.42; // the shared online tray's shape (width / height of a typical phone's play area)
   function fit() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h || w + 'x' + h === lastFit) return; // nothing changed: don't touch the canvas
-    lastFit = w + 'x' + h;
+    const key = w + 'x' + h + (online() ? ':online' : '');
+    if (!w || !h || key === lastFit) return; // nothing changed: don't touch the canvas
+    lastFit = key;
     renderer.setSize(w, h, false);
     const a = w / h;
     camera.aspect = a;
     portrait = a < 0.85;
-    const want = portrait ? trayFor('tall', a) : trayFor('wide');
-    if (!tray || want.kind !== tray.kind || (portrait && Math.abs(tray.a - a) > 0.005)) {
+    // online, every phone builds the same tray (ONLINE_A), so the other player's throw replays exactly as they saw it
+    const ta0 = online() ? ONLINE_A : a;
+    const want = portrait ? trayFor('tall', ta0) : trayFor('wide');
+    if (!tray || want.kind !== tray.kind || (portrait && Math.abs(tray.a - ta0) > (online() ? 1e-6 : 0.005))) {
       if (rolling) trayPending = want;
       else { const first = !tray; buildTray(want); if (state) first ? placeAtRest() : keepDiceInside(); }
     }
@@ -1384,9 +1388,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // straight down; screen-up is +x, screen-right is +z
       const ta = tray && tray.kind === 'tall' ? tray.a : a; // frame the tray as built, so its edges and the hold row stay in view
       dist = Math.max(2.7 / (t * a), 2.7 / (t * ta));
+      // a screen taller than the tray: keep the shelf on the bottom edge, the spare room shows as wood past the far wall
+      const cx = ta > a ? -2.7 / ta + dist * t : 0;
       camera.up.set(1, 0, 0);
-      camera.position.set(0, dist, 0.001);
-      camera.lookAt(0, 0, 0);
+      camera.position.set(cx, dist, 0.001);
+      camera.lookAt(cx, 0, 0);
     } else {
       const k = Math.max(1, 1.22 / a);
       const target = new THREE.Vector3(0, 0, 0.45);
@@ -1992,6 +1998,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function saveGame() { if (state && !rolling && state.mode !== 'online') store.set('pips-save', state); }
   function render() {
     saveGame();
+    if (renderer) fit(); // entering or leaving an online game swaps to or from the shared tray
     const p = state.players[state.cur], multi = state.players.length > 1;
     $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>Computer</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
     $('round').textContent = state.round;
@@ -2690,11 +2697,30 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     saveOnline();
     render();
   }
+  // the wide tray throws along -z with the shelf at +z; the tall one along +x with the shelf at -x
+  const Q90 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), Q90i = Q90.clone().invert();
+  const floor = () => ({ x0: tray.x0 + HS, z0: tray.z0 + HS, W: tray.x1 - tray.x0 - DS, D: tray.z1 - tray.z0 - DS });
+  function toNet(p) {
+    const f = floor(), u = (p.x - f.x0) / f.W, w = (p.z - f.z0) / f.D;
+    return tray.kind === 'wide' ? [1 - w, u] : [u, w];
+  }
+  function fromNet(u, w) {
+    const f = floor();
+    return tray.kind === 'wide' ? [f.x0 + w * f.W, f.z0 + (1 - u) * f.D] : [f.x0 + u * f.W, f.z0 + w * f.D];
+  }
+  const toNetQ = q => { const t = new THREE.Quaternion(q.x, q.y, q.z, q.w); return tray.kind === 'wide' ? t.premultiply(Q90i) : t; };
+  const fromNetQ = q => tray.kind === 'wide' ? q.premultiply(Q90) : q;
   function sendDice() {
     if (!online() || !net.connected || !tray || !bodies.length) return;
-    // positions travel as 0..1 across the tray floor (inset by half a die), so screens of any shape agree
-    const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS, r = x => Math.round(x * 1e4) / 1e4;
-    send({ t: 'dice', ts: Math.round(performance.now()), h: net.hits.splice(0), d: bodies.map((b, i) => state.dice[i].held ? null : [r((b.position.x - x0) / W), r(b.position.y), r((b.position.z - z0) / D), r(b.quaternion.x), r(b.quaternion.y), r(b.quaternion.z), r(b.quaternion.w)]) });
+    // positions travel as 0..1 across the tray floor (inset by half a die), in the phone tray's frame (0 at the shelf,
+    // 1 at the far wall), so a computer's wide tray and a phone's tall one agree on which way the dice were thrown.
+    // Phones in an online game all build the same tray, so between phones this is an exact copy.
+    const r = x => Math.round(x * 1e4) / 1e4;
+    send({ t: 'dice', ts: Math.round(performance.now()), h: net.hits.splice(0), d: bodies.map((b, i) => {
+      if (state.dice[i].held) return null;
+      const [u, w] = toNet(b.position), q = toNetQ(b.quaternion);
+      return [r(u), r(b.position.y), r(w), r(q.x), r(q.y), r(q.z), r(q.w)];
+    }) });
   }
   // The other phone's throw is played back a sixth of a second behind real time (PLAYBACK ms), blending between the
   // positions it sent, so uneven network delivery doesn't show as stutter. Its dice hits come along and are
@@ -2729,7 +2755,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }
     if (!net.buf.length) return;
     const cl = v => Math.max(-0.05, Math.min(1.05, v));
-    const x0 = tray.x0 + HS, z0 = tray.z0 + HS, W = tray.x1 - tray.x0 - DS, D = tray.z1 - tray.z0 - DS;
     const rt = performance.now() - net.off - PLAYBACK; // the moment of their throw to show now, on their clock
     const buf = net.buf;
     let a = buf[0], b = buf[0];
@@ -2740,9 +2765,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const ea = a.d[i] || b.d[i], eb = b.d[i] || ea;
       if (!ea) return;
       const u = ea[0] + (eb[0] - ea[0]) * f, y = ea[1] + (eb[1] - ea[1]) * f, w = ea[2] + (eb[2] - ea[2]) * f;
-      const q = new THREE.Quaternion(ea[3], ea[4], ea[5], ea[6]).slerp(new THREE.Quaternion(eb[3], eb[4], eb[5], eb[6]), f);
+      const q = fromNetQ(new THREE.Quaternion(ea[3], ea[4], ea[5], ea[6]).slerp(new THREE.Quaternion(eb[3], eb[4], eb[5], eb[6]), f));
       const body = bodies[i];
-      const to = new THREE.Vector3(x0 + cl(u) * W, y, z0 + cl(w) * D);
+      const [px, pz] = fromNet(cl(u), cl(w));
+      const to = new THREE.Vector3(px, y, pz);
       const p = new THREE.Vector3(body.position.x, body.position.y, body.position.z).lerp(to, 0.6); // light smoothing on top
       const qq = new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w).slerp(q, 0.6);
       body.position.set(p.x, p.y, p.z); body.quaternion.set(qq.x, qq.y, qq.z, qq.w);
