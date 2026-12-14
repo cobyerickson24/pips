@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214210000">
+<meta name="pips-build" content="20261214220000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -93,8 +93,11 @@ button { font: inherit; color: inherit; }
   /* phones: pin the page to the screen so a drag can't bounce it, resize Safari's bars, or pull-to-refresh */
   :root { padding-top: 0 !important; padding-bottom: 0 !important; }
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { position: fixed; inset: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .app { height: 100%; display: flex; flex-direction: column; padding-block: 8px 10px; }
+  /* the page itself never scrolls on a phone, so no solid strip is needed under the status bar (its edge showed
+     as a hard line against the background glow); the header also tucks up a little closer to the status bar */
+  body::before { display: none; }
+  body { position: fixed; inset: 0; padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - 8px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .app { height: 100%; display: flex; flex-direction: column; padding-block: 6px 10px; }
   /* iPhone Home Screen apps get a layout area that already stops above the home bar
      (about a status bar short of the screen), so the bottom margin would only add a gap */
   html.short-view body { padding-bottom: 0; }
