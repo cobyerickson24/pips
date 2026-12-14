@@ -88,7 +88,7 @@ Suggested set, in this order:
 ## App Review information
 
 - Sign-in required: **No**
-- Contact: your name, phone and email (only Apple sees these)
+- Contact: your name, phone and email (only Apple sees these). quintsupport@gmail.com works for the email
 - Notes:
 
 ```
