@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215020000">
+<meta name="pips-build" content="20261215030000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1338,8 +1338,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       board.rotation.x = -Math.PI / 2; board.position.set(0, -0.004, 0); board.receiveShadow = true; trayGroup.add(board);
     }
     if (!wide) { // phones: the shelf fills everything below the frame, edge to edge
-      const top = x0 - T + 0.03, bot = -t.vh / 2 - 0.4;
-      const shelf = new THREE.Mesh(grainUV(new THREE.BoxGeometry(top - bot, 0.08, t.vw + 0.8), true), trayMats.rail);
+      const top = x0 - T + 0.03, bot = -t.vh / 2 - 6;
+      const shelf = new THREE.Mesh(grainUV(new THREE.BoxGeometry(top - bot, 0.08, t.vw + 8), true), trayMats.rail);
       shelf.position.set((top + bot) / 2, 0.04, 0); shelf.receiveShadow = true; trayGroup.add(shelf);
     } else {
     const rail = new THREE.Mesh(grainUV(new THREE.BoxGeometry(RL, 0.08, RW), false), trayMats.rail);
@@ -1365,7 +1365,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     ];
   }
   let lastFit = '';
-  const ONLINE_A = 0.42; // the shared online tray's shape (width / height of a typical phone's play area)
+  const ONLINE_A = 0.40; // the shared online tray's shape (width / height of a typical phone's play area)
   function fit() {
     const w = stage.clientWidth, h = stage.clientHeight;
     const key = w + 'x' + h + (online() ? ':online' : '');
@@ -1388,8 +1388,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // straight down; screen-up is +x, screen-right is +z
       const ta = tray && tray.kind === 'tall' ? tray.a : a; // frame the tray as built, so its edges and the hold row stay in view
       dist = Math.max(2.7 / (t * a), 2.7 / (t * ta));
-      // a screen taller than the tray: keep the shelf on the bottom edge, the spare room shows as wood past the far wall
-      const cx = ta > a ? -2.7 / ta + dist * t : 0;
+      // a screen taller than the tray: keep the far wall at the top edge, the spare room becomes a deeper shelf below
+      const cx = ta > a ? 2.7 / ta - dist * t : 0;
       camera.up.set(1, 0, 0);
       camera.position.set(cx, dist, 0.001);
       camera.lookAt(cx, 0, 0);
