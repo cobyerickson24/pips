@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214233000">
+<meta name="pips-build" content="20261215000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -404,7 +404,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .lights { flex: none; }
   .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
   .lights i { width: 9px; height: 9px; }
-  .lights { flex-direction: column; gap: 5px; } /* stacked beside the Throw button, giving it the width */
+  .lights { flex-direction: column-reverse; gap: 5px; } /* stacked beside the Throw button, giving it the width; they empty from the top, so the last throw is the bottom dot */
   .card { display: flex; padding: 0 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge */
   /* Section dividers: every cell draws its piece the same way (no table border), so Safari renders one even line */
   .sheet .sec td { position: relative; border-bottom-color: transparent; }
