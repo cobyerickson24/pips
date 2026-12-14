@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215080000">
+<meta name="pips-build" content="20261215090000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -180,6 +180,8 @@ button { font: inherit; color: inherit; }
 /* online: the tray dims with a centered note while waiting for the other phone */
 .netWait { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: rgba(6,10,15,.62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--brass); animation: fadeIn .3s ease both; }
 .netWait[hidden] { display: none; }
+.netWait .netLeft { margin-top: 4px; min-height: 44px; padding: 0 22px; border-radius: 12px; border-color: rgba(220,171,85,.55); color: var(--text); font-family: var(--body); font-size: 15px; font-weight: 700; background: rgba(14,20,28,.7); }
+.netWait i[hidden] { display: none; }
 .netWait i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(220,171,85,.25); border-top-color: var(--brass); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeIn { from { opacity: 0; } }
@@ -551,7 +553,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="seat" id="seatTop"></div>
       <div class="stage" id="stage">
         <div class="banner" id="banner"></div>
-        <div class="netWait" id="netWait" hidden><i aria-hidden="true"></i><span id="netWaitText">Reconnecting…</span></div>
+        <div class="netWait" id="netWait" hidden><i aria-hidden="true" id="netWaitSpin"></i><span id="netWaitText">Reconnecting…</span><button class="ghost netLeft" id="netLeftBtn" hidden>New game</button></div>
       </div>
       <div class="controls">
         <div class="readout" id="readout" aria-label="Dice"></div>
@@ -2151,7 +2153,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}</span>`;
     const waitNet = online() && !net.connected && !state.over;
     $('netWait').hidden = !waitNet;
-    if (waitNet) $('netWaitText').textContent = net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent\u2026' : 'Connection lost. Reconnecting\u2026';
+    if (waitNet) $('netWaitText').textContent = net.left ? 'Your opponent left the game.' : net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent\u2026' : 'Connection lost. Reconnecting\u2026';
+    $('netWaitSpin').hidden = !!net.left; $('netLeftBtn').hidden = !net.left;
     fitMsg(msgEl); fitSeats();
 
     // player names sit on the "Upper" line (no separate header row)
@@ -2581,6 +2584,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else { if (online()) { leaveOnline(); startGame(store.get('pips-mode', 'bot')); } showHome(); }
   };
   $('homeBtn').addEventListener('click', () => { showMenu(false); goHome(); });
+  $('netLeftBtn').addEventListener('click', () => { leaveOnline(); startGame(store.get('pips-mode', 'bot')); showHome(); });
   document.querySelector('.brand').addEventListener('click', goHome);
   // Play again: against a friend (online or pass & play) the winner of the last game throws first; a tie takes turns
   $('overAgain').addEventListener('click', () => {
@@ -2716,7 +2720,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }, BEAT_MS);
   // Coming back to the app: the phone may have closed the links while it was in the background.
   function wake() {
-    if (!online() || !net.code) return;
+    if (!online() || !net.code || net.left) return;
     net.lastRecv = performance.now(); // give a live link a moment to prove itself
     const p = net.peer;
     if (!p || p.destroyed) { net.me === 0 ? openRoom(net.code, true) : joinGame(net.code, state); return; }
@@ -2728,9 +2732,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   addEventListener('pageshow', e => { if (e.persisted) wake(); });
   function leaveOnline() {
     clearTimeout(net.retry); net.retry = null; clearTimeout(net.hostTimer); net.hostTimer = null;
-    try { net.conn && net.conn.close(); } catch (e) {}
-    try { net.peer && net.peer.destroy(); } catch (e) {}
-    Object.assign(net, { peer: null, conn: null, connected: false, code: null, me: 0, resuming: false });
+    // leaving on purpose: tell the other phone first (so it says "Your opponent left" instead of trying to reconnect),
+    // then close a moment later so the message has time to get out
+    const c = net.conn, p = net.peer;
+    if (c && net.connected) { try { c.send({ t: 'bye' }); } catch (e) {} }
+    setTimeout(() => { try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {} }, c && net.connected ? 300 : 0);
+    Object.assign(net, { peer: null, conn: null, connected: false, code: null, me: 0, resuming: false, left: false });
     store.set(ONLINE_KEY, null);
     if (location.search.includes('join=')) history.replaceState(null, '', location.pathname);
   }
@@ -2749,7 +2756,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }, 12000);
     c.on('open', () => {
       clearTimeout(slow);
-      net.connected = true; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
+      net.connected = true; net.left = false; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
       if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Opponent joined. You throw first' : 'Opponent is back'); chime(false); }
       else send({ t: 'hello', state, a: myStageA() });
       render();
@@ -2846,7 +2853,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // Keeps trying to reach the host until they're back (every 3 seconds for the first few minutes, then
   // every 10), for as long as this phone has the game open.
   function retryJoin(now) {
-    if (net.me !== 1 || !online() || state.over) return;
+    if (net.me !== 1 || !online() || state.over || net.left) return;
     if (net.retry) { if (!now) return; clearTimeout(net.retry); net.retry = null; }
     let n = 0;
     const knock = () => {
@@ -2862,6 +2869,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function onData(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') return;
+    if (m.t === 'bye') { // the other player left the game on purpose: stop reconnecting and say so
+      net.left = true; clearTimeout(net.retry); net.retry = null;
+      const c = net.conn; net.conn = null; net.connected = false;
+      try { c && c.close(); } catch (e) {}
+      store.set(ONLINE_KEY, null);
+      if (state.over) flash('Your opponent left'); else chime(false);
+      render(); return;
+    }
     if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Connected. Opponent throws first' : 'Reconnected'); chime(false); }
     else if (m.t === 'hello') {
       // After a drop, whichever phone saw the later move of this same game has the true game: keep that one.
