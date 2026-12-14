@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215030000">
+<meta name="pips-build" content="20261215040000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -150,7 +150,9 @@ button { font: inherit; color: inherit; }
 .seat .who.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.08); }
 .seat .av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 9px; line-height: 1; letter-spacing: -.02em; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); transition: background .3s, color .3s; }
 .seat .who.cur .av { background: var(--brass); color: #1d1505; box-shadow: none; }
-@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } }
+.seat .av svg { width: 22px; height: 22px; display: block; }
+.seat .av.opp { color: #7fb2e5; } /* an online opponent: same figure, cool blue */
+@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } .seat .av svg { width: 20px; height: 20px; } }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: clip; }
@@ -812,7 +814,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const attr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].bot ? 'CPU' : state.players[i].name;
   const shortOf = i => online() ? (i === net.me ? 'You' : 'Opp') : state.players[i].short;
-  const tagOf = i => state.players[i].bot ? 'CPU' : online() ? (i === net.me ? 'YOU' : 'OPP') : state.players[i].name === 'You' ? 'YOU' : 'P' + (i + 1);
+  // player card icons: a robot for the CPU, a person (outline, open at the bottom) for everyone else
+  const ICON_LINE = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  const ICON_CPU = `<svg viewBox="0 0 24 24"><g ${ICON_LINE}><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5.2M3.4 12v3.4M20.6 12v3.4M10 16.2h4"/></g><circle cx="12" cy="4.2" r="1.3" fill="currentColor"/><circle cx="9.4" cy="12.6" r="1.35" fill="currentColor"/><circle cx="14.6" cy="12.6" r="1.35" fill="currentColor"/></svg>`;
+  const ICON_PERSON = `<svg viewBox="0 0 24 24"><g ${ICON_LINE}><circle cx="12" cy="7.9" r="3.6"/><path d="M4.9 20.4v-1.7c0-2.4 1.9-4.3 4.3-4.3h5.6c2.4 0 4.3 1.9 4.3 4.3v1.7"/></g></svg>`;
+  const iconOf = i => state.players[i].bot ? ICON_CPU : ICON_PERSON;
   const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Opponent: ${n.s} in ${n.label}`; };
   let muted = store.get('pips-muted', false);
   // Settings page choices, kept on this device
@@ -2096,7 +2102,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
-      return `<div class="who ${on ? 'cur' : ''}"><span class="av" aria-hidden="true">${tagOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${pl.lastCat ? `<small data-alt="+${pl.lastPts}">${pl.lastCat} +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none" data-alt="No score" data-alt-first="1">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${pl.lastCat ? `<small data-alt="+${pl.lastPts}">${pl.lastCat} +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none" data-alt="No score" data-alt-first="1">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
