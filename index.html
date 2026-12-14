@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215080000">
+<meta name="pips-build" content="20261215090000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2917,6 +2917,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       else { startGame(pickN === 'online' ? 'bot' : pickN); showHome(); }
     }
   }
+  // In the iPhone app, tapping an invite link (quintdice.com/?join=CODE) opens the app (Universal Links) and lands here.
+  // A link that launched the app arrives the same way, once the page is up.
+  let lastLink = '';
+  function openJoinLink(u) {
+    let code = null; try { code = new URL(u).searchParams.get('join'); } catch (e) { return; }
+    if (!code || !/^[A-Z0-9]{5}$/i.test(code)) return;
+    code = code.toUpperCase();
+    if (code === lastLink || (online() && net.code === code)) return; // already joining or in this game
+    lastLink = code; setTimeout(() => { if (lastLink === code) lastLink = ''; }, 3000);
+    $('joinDlg').hidden = true;
+    confirmLeave(() => { $('invite').hidden = true; hideHome(); leaveOnline(); joinGame(code); }, 'Join game');
+  }
+  if (APP && Capacitor.Plugins.App) { try { Capacitor.Plugins.App.addListener('appUrlOpen', e => e && e.url && openJoinLink(e.url)); } catch (e) {} }
   window.claude?.hot?.snapshot?.(() => ({ state }));
   const hot = window.claude?.hot;
   hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});

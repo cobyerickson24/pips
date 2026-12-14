@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["NBZ4JF8T6U.com.cobyerickson.pips"],
+        "components": [
+          { "/": "/", "?": { "join": "?*" }, "comment": "invite links open the Quint app; every other page stays in the browser" }
+        ]
+      }
+    ]
+  }
+}
