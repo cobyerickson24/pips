@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Pips: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214223000">
+<meta name="pips-build" content="20261214233000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -438,8 +438,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 @keyframes homeIn { from { opacity: 0; transform: translateY(10px); } }
 .scene { width: 140px; height: 140px; margin: -6px 0 16px; position: relative; }
 .scene canvas { position: relative; z-index: 1; width: 100% !important; height: 100% !important; display: block; }
-.scene::after { content: ""; position: absolute; left: 50%; bottom: 10px; width: 80px; height: 14px; margin-left: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); animation: shade 5s ease-in-out infinite; }
-@keyframes shade { 50% { transform: scale(.86); opacity: .75; } }
 .homeT { font-family: var(--display); font-weight: 800; font-size: 46px; letter-spacing: -.02em; margin: 0; line-height: 1; }
 .homeT span { color: var(--brass); }
 .homeSub { margin: 8px 0 30px; color: var(--muted); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; }
@@ -461,7 +459,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 .homeLinks button { border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 8px 10px; cursor: pointer; border-radius: 8px; }
 .homeLinks button:active { color: var(--text); }
 .brand { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-@media (max-height: 700px) { .scene { width: 104px; height: 104px; margin: -6px 0 10px; } .scene::after { width: 60px; margin-left: -30px; } .homeT { font-size: 34px; } .homeSub { margin: 6px 0 18px; } .homeBtns { gap: 8px; } .homeBtns .roll { padding: 12px 18px; } .hb { padding: 10px 16px; } .hb b { font-size: 15px; } .hb small { font-size: 12px; } .homeLinks { margin-top: 12px; } }
+@media (max-height: 700px) { .scene { width: 104px; height: 104px; margin: -6px 0 10px; } .homeT { font-size: 34px; } .homeSub { margin: 6px 0 18px; } .homeBtns { gap: 8px; } .homeBtns .roll { padding: 12px 18px; } .hb { padding: 10px 16px; } .hb b { font-size: 15px; } .hb small { font-size: 12px; } .homeLinks { margin-top: 12px; } }
 </style>
 </head>
 <body>
@@ -1510,7 +1508,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   function release() {
     const tall = tray.kind === 'tall';
-    const along = 15 + Math.random() * 6, across = (Math.random() - .5) * (tall ? 7 : 12);
+    const along = 19 + Math.random() * 6, /* most throws reach the far wall, like real dice in a tray */ across = (Math.random() - .5) * (tall ? 7 : 12);
     const vx = tall ? along : across, vz = tall ? across : -along;
     const free = [];
     state.dice.forEach((d, i) => {
@@ -1520,6 +1518,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       setDynamic(b);
       b.velocity.set(vx + (Math.random() - .5) * 4, 1 + Math.random() * 2.5, vz + (Math.random() - .5) * 4);
       b.angularVelocity.set((Math.random() - .5) * 40, (Math.random() - .5) * 40, (Math.random() - .5) * 40);
+      b.angularDamping = 0.14; // (settleHelp raises it once the die lies flat on the felt)
     });
     state.rollsLeft--; state.rolled = false; state.last = null; state.note = '';
     rolling = true; flying = true; flyT0 = performance.now(); calm = 0; nudges = 0; helpAt.fill(0); stuckSince.fill(0); stackTries.fill(0); tiltSince.fill(0);
@@ -1583,6 +1582,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const now = performance.now();
     free.forEach(i => {
       const b = bodies[i], v = b.velocity.length(), w = b.angularVelocity.length();
+      // felt grips a die lying flat: once it's down and slow, stop its spin quickly instead of letting it creep round
+      b.angularDamping = b.position.y < HS + 0.05 && v < 0.6 && topFace(i).align > 0.97 ? 0.98 : 0.14;
       // a die that stays tipped without getting anywhere (wedged against a wall or another die, rocking in
       // place) is laid flat after a second, however much it jiggles
       if (!anims[i] && topFace(i).align < 0.94) {
@@ -2281,42 +2282,71 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('leaveYes').addEventListener('click', () => { $('leaveDlg').hidden = true; const go = leaveGo; leaveGo = null; if (go) go(); });
   // ---- home screen ----
   const home = $('home');
-  // ---- home screen die: one of the game's own dice, turning slowly under the same warm lights ----
+  // ---- home screen die: one of the game's own dice resting on the table under the same warm lights. It sits
+  // still, casting a real shadow, and every few seconds gets a small flick: a hop that tips it onto a new face,
+  // a little bounce, and it settles again ----
   const homeDie = {};
   function homeDieStart() {
-    if (!has3D || !window.THREE || homeDie.failed) return;
+    if (!has3D || !window.THREE || !FACE_N.length || homeDie.failed) return;
     if (!homeDie.r) {
       try {
         const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         r.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
         r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-        const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-        cam.position.set(0, 0.35, 3.75); cam.lookAt(0, 0, 0);
-        sc.add(new THREE.HemisphereLight(0xffe6c8, 0x2a2c34, 0.85));
-        const key = new THREE.DirectionalLight(0xffd9a8, 1.05); key.position.set(-3, 5, 4); sc.add(key);
-        const rim = new THREE.PointLight(0xdcab55, 0.9, 12); rim.position.set(3, 1.5, -2.5); sc.add(rim);
+        r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+        const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
+        cam.position.set(0, 2.1, 3.6); cam.lookAt(0, 0.42, 0);
+        sc.add(new THREE.HemisphereLight(0xffe6c8, 0x2a2c34, 0.8));
+        const key = new THREE.DirectionalLight(0xffd9a8, 1.1); key.position.set(-2.5, 6, 3); key.castShadow = true;
+        key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -0.0008;
+        Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 15 });
+        sc.add(key);
+        const rim = new THREE.PointLight(0xdcab55, 0.7, 12); rim.position.set(3, 1.8, -2.5); sc.add(rim);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: 0.5 }));
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor); // invisible table: only its shadow shows
         const mesh = new THREE.Mesh(roundedBox(1, 0.13, 8), FACE_VALS.map(n => new THREE.MeshStandardMaterial({ map: faceTexture(n), roughness: .45, metalness: 0 })));
-        sc.add(mesh);
+        mesh.castShadow = true; sc.add(mesh);
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0.55, 0)); // five up, turned a little
+        mesh.quaternion.copy(q); mesh.position.set(0, 0.5, 0);
         $('scene').appendChild(r.domElement);
-        Object.assign(homeDie, { r, sc, cam, mesh, look: settings.dice, size: 0, raf: 0, t0: performance.now() });
+        Object.assign(homeDie, { r, sc, cam, mesh, look: settings.dice, size: 0, raf: 0, q0: q.clone(), q1: q.clone(), hopAt: performance.now() + 1600, hop: 0 });
       } catch (e) { homeDie.failed = true; $('scene').style.visibility = 'hidden'; return; }
     }
     if (!homeDie.raf) homeDie.raf = requestAnimationFrame(homeDieFrame);
   }
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   function homeDieFrame(now) {
     homeDie.raf = 0;
     if (!document.body.classList.contains('at-home')) return; // stops when the home screen goes away
-    const { r, sc, cam, mesh } = homeDie, el = $('scene'), w = el.clientWidth;
-    if (w && w !== homeDie.size) { r.setSize(w, w, false); homeDie.size = w; }
-    if (homeDie.look !== settings.dice) { // dice color changed in Settings
+    const D = homeDie, { r, sc, cam, mesh } = D, el = $('scene'), w = el.clientWidth;
+    if (w && w !== D.size) { r.setSize(w, w, false); D.size = w; }
+    if (D.look !== settings.dice) { // dice color changed in Settings
       mesh.material.forEach((m, k) => { m.map.dispose(); m.map = faceTexture(FACE_VALS[k]); m.needsUpdate = true; });
-      homeDie.look = settings.dice;
+      D.look = settings.dice;
     }
-    const t = (now - homeDie.t0) / 1000;
-    mesh.rotation.set(0.62 + Math.sin(t * 0.37) * 0.3, 0.7 + t * 0.42, Math.sin(t * 0.29) * 0.18);
-    mesh.position.y = Math.sin(t * 1.25) * 0.05;
+    if (!D.hop && now >= D.hopAt) { // start a flick: a quarter turn (sometimes a half) about a level axis, plus a little twist
+      const a = Math.random() * Math.PI * 2, turn = (Math.random() < .25 ? 2 : 1) * Math.PI / 2;
+      const tip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), turn);
+      const twist = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - .5) * 1.2);
+      D.q0 = mesh.quaternion.clone(); D.q1 = twist.multiply(tip).multiply(D.q0);
+      // snap the end pose to a face lying flat, so it always lands square
+      const up = new THREE.Vector3(0, 1, 0); let best = null, bd = -2;
+      FACE_N.forEach(n => { const d = n.clone().applyQuaternion(D.q1).dot(up); if (d > bd) { bd = d; best = n.clone().applyQuaternion(D.q1); } });
+      D.q1.premultiply(new THREE.Quaternion().setFromUnitVectors(best, up));
+      D.hop = now; D.dur = turn > 2 ? 820 : 640;
+    }
+    if (D.hop) {
+      const t = Math.min(1, (now - D.hop) / D.dur);
+      THREE.Quaternion.slerp(D.q0, D.q1, mesh.quaternion, ease(Math.min(1, t * 1.08)));
+      // up and down on a gravity arc, then a small bounce as it lands
+      const air = .78, y = t < air ? 4 * 0.42 * (t / air) * (1 - t / air) : 4 * 0.05 * ((t - air) / (1 - air)) * (1 - (t - air) / (1 - air));
+      // a rounded die standing on an edge sits higher than one lying flat: lift by how far it is from flat
+      const lift = (() => { const qn = mesh.quaternion; let m = 0; FACE_N.forEach(n => { m = Math.max(m, n.clone().applyQuaternion(qn).y); }); return 0.5 / Math.max(.7, m) - 0.5; })();
+      mesh.position.y = 0.5 + y + lift * .9;
+      if (t >= 1) { D.hop = 0; mesh.quaternion.copy(D.q1); mesh.position.y = 0.5; D.hopAt = now + 2600 + Math.random() * 1800; }
+    }
     r.render(sc, cam);
-    homeDie.raf = requestAnimationFrame(homeDieFrame);
+    D.raf = requestAnimationFrame(homeDieFrame);
   }
   const modeName = () => state.mode === 'bot' ? 'vs CPU' : state.mode === '1' ? 'Solo' : 'Pass & play';
   let homeT = 0;
