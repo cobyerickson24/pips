@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215100000">
+<meta name="pips-build" content="20261215110000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -775,8 +775,38 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const rnd6 = () => 1 + Math.floor(Math.random() * 6);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (BACKUP_KEYS.includes(k)) backupSoon(); },
   };
+  // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
+  // clears on its own (it can, rarely, clear web storage when the phone is nearly full). If the web copy is ever
+  // found empty while the backup has data, the backup is put back and the page reloads once.
+  const BACKUP_KEYS = ['pips-settings', 'pips-muted', 'pips-best', 'pips-stats', 'pips-recorded', 'pips-mode', 'quint-review', 'quint-holdtip'];
+  const nativePrefs = () => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Preferences || null; };
+  let backupT = 0;
+  function backupNow() {
+    clearTimeout(backupT); backupT = 0;
+    const P = nativePrefs(); if (!P) return;
+    const o = {};
+    BACKUP_KEYS.forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } catch (e) {} });
+    if (Object.keys(o).length) Promise.resolve(P.set({ key: 'quint-backup', value: JSON.stringify(o) })).catch(() => {});
+  }
+  function backupSoon() { if (nativePrefs() && !backupT) backupT = setTimeout(backupNow, 500); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && backupT) backupNow(); });
+  (async () => {
+    const P = nativePrefs(); if (!P) return;
+    try {
+      const r = await P.get({ key: 'quint-backup' });
+      const o = r && r.value ? JSON.parse(r.value) : null;
+      const localEmpty = BACKUP_KEYS.every(k => localStorage.getItem(k) === null);
+      if (o && localEmpty && Object.keys(o).length && !sessionStorage.getItem('quint-restored')) {
+        Object.entries(o).forEach(([k, v]) => { if (BACKUP_KEYS.includes(k) && typeof v === 'string') localStorage.setItem(k, v); });
+        sessionStorage.setItem('quint-restored', '1');
+        location.reload();
+        return;
+      }
+      backupSoon(); // keep the backup current (and make the first one for players updating from an older version)
+    } catch (e) {}
+  })();
 
   // No zooming: tapping dice quickly made iPhone Safari zoom in. Safari ignores the viewport's no-zoom setting,
   // so block its pinch gesture and treat a second tap within 350 ms as a tap, not a double-tap zoom.
