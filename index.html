@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261214150000">
+<meta name="pips-build" content="20261214160000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -174,6 +174,12 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .banner.show { animation: banner 2.2s ease both; }
+/* online: the tray dims with a centered note while waiting for the other phone */
+.netWait { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: rgba(6,10,15,.62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); font-family: var(--display); font-weight: 800; font-size: 16px; color: var(--brass); animation: fadeIn .3s ease both; }
+.netWait[hidden] { display: none; }
+.netWait i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(220,171,85,.25); border-top-color: var(--brass); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; } }
 @media (max-width: 880px) { .banner { font-size: 14px; white-space: normal; text-wrap: balance; text-align: center; width: max-content; max-width: 86%; line-height: 1.25; padding: 9px 14px; } }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } 25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.97); } }
 
@@ -417,8 +423,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .seat { display: flex; gap: 5px; }
   #seatTop { order: 1; margin-bottom: 6px; }
   #seatTop .who { padding: 5px 12px; }
-  .msg { order: 2; margin: 0 0 6px; padding: 0 9px; border-radius: 10px; background: rgba(220,171,85,.1); box-shadow: inset 0 0 0 1px rgba(220,171,85,.25); color: var(--text); font-size: 11px; line-height: 1.35; height: calc(1.35em + 12px); min-height: 0; flex: none; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
-  .msg span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* phones: no status line; the Throw button, throw lights, player cards and banners cover it, and a dropped
+     connection shows over the tray. It stays for screen readers. */
+  .msg { position: absolute !important; width: 1px; height: 1px !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; min-height: 0; margin: 0; padding: 0; }
   .stage { order: 3; }
   .controls { order: 4; margin-top: 8px; }
   #seatBottom { order: 5; margin-top: 8px; }
@@ -537,6 +544,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="seat" id="seatTop"></div>
       <div class="stage" id="stage">
         <div class="banner" id="banner"></div>
+        <div class="netWait" id="netWait" hidden><i aria-hidden="true"></i><span id="netWaitText">Reconnecting…</span></div>
       </div>
       <div class="controls">
         <div class="readout" id="readout" aria-label="Dice"></div>
@@ -1726,7 +1734,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (trayPending && renderer) { buildTray(trayPending); trayPending = null; keepDiceInside(); lastFit = ''; fit(); }
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
-      flash(p.scores.five === 50 ? 'Quint again! +100' : 'Quint!');
+      // an extra Quint is a joker; say so here, since phones have no status line to explain the lit boxes
+      flash(p.scores.five === 50 ? 'Quint again! +100 \u00b7 Joker: pick a lit box' : p.scores.five === 0 ? 'Quint! Joker: pick a lit box' : 'Quint!');
       if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); if (myTurn()) buzz('pips'); }
       // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
@@ -1734,6 +1743,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         pipsAuto = true;
         setTimeout(() => { if (!pipsAuto || g !== gameId) return; pipsAuto = false; if (state.players[state.cur] === p && state.rolled && !rolling && p.scores.five === null) commit('five'); else render(); }, 1400);
       }
+    }
+    else if (state.rollsLeft > 0 && myTurn() && !state.players[state.cur].bot && !store.get('quint-holdtip', false)) {
+      store.set('quint-holdtip', true); flash('Tap dice to hold them'); // once ever, after a first throw
     }
     render();
     if (online() && myTurn()) { sendDice(); sync(); }
@@ -2119,6 +2131,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
     else m = `Tap to hold. <strong>${state.rollsLeft}</strong> ${state.rollsLeft === 1 ? 'throw' : 'throws'} left.`;
     const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}</span>`;
+    const waitNet = online() && !net.connected && !state.over;
+    $('netWait').hidden = !waitNet;
+    if (waitNet) $('netWaitText').textContent = net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent\u2026' : 'Connection lost. Reconnecting\u2026';
     fitMsg(msgEl); fitSeats();
 
     // player names sit on the "Upper" line (no separate header row)
@@ -2166,7 +2181,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function fitMsg(el) {
     const sp = el.firstChild; if (!sp) return;
     sp.style.fontSize = '';
-    if (getComputedStyle(el).whiteSpace !== 'nowrap') return;
+    if (getComputedStyle(el).whiteSpace !== 'nowrap' || el.clientWidth < 2) return;
     let f = parseFloat(getComputedStyle(sp).fontSize);
     while (sp.scrollWidth > sp.clientWidth + 1 && f > 8.5) { f -= .5; sp.style.fontSize = f + 'px'; }
   }
