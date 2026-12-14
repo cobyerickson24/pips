@@ -13,6 +13,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // fonts and 3D libraries load as usual
   if (url.searchParams.has('check')) return;       // the in-page update check goes straight to the network
+  if (/\.(png|ico|webmanifest)$/.test(url.pathname)) return; // icons and the manifest: straight to the network, so the Home Screen icon always loads
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
