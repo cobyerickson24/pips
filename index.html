@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215070000">
+<meta name="pips-build" content="20261215080000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -656,7 +656,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="set-h">Wood</div>
       <div class="sw" id="woodSw" role="radiogroup" aria-label="Wood"></div>
     </div>
-    <p class="setLinks"><a href="https://cobyerickson24.github.io/quint/support.html" target="_blank" rel="noopener">Help &amp; support</a> &middot; <a href="https://cobyerickson24.github.io/quint/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+    <p class="setLinks"><a href="https://quintdice.com/support.html" target="_blank" rel="noopener">Help &amp; support</a> &middot; <a href="https://quintdice.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
   </div>
 </div>
 
@@ -2632,7 +2632,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     peer.on('open', () => {
       saveOnline();
       if (resume) { render(); return; }
-      const url = (APP ? 'https://cobyerickson24.github.io/quint/' : location.origin + location.pathname) + '?join=' + code; // the app shares the website link, which friends without the app can open
+      const url = (APP ? 'https://quintdice.com/' : location.origin + location.pathname) + '?join=' + code; // the app shares the website link, which friends without the app can open
       $('inviteLink').value = url;
       $('inviteCode').innerHTML = [...code].map(ch => `<span>${ch}</span>`).join(''); $('inviteCode').hidden = false;
       $('inviteBox').hidden = false; $('inviteShare').hidden = false;
