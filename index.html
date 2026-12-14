@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215040000">
+<meta name="pips-build" content="20261215060000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -295,7 +295,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .sheet tr.sub td { height: 34px; color: var(--muted); font-size: 12.5px; }
 .sheet tr.sub td.v { font-size: 13px; color: var(--text); }
 .sheet tr.sub td:first-child { white-space: nowrap; overflow: hidden; }
-@media (max-width: 360px) { html[data-text="l"] .sheet .sec td.p { width: 33px !important; } } /* the smallest phone with large text: a little more room for the box names */ /* Subtotal / Bonus +35 / Quint +100 stay on one line (shrunk to fit in JS) */
+@media (max-width: 360px) { html[data-text="l"] .sheet .sec td.p { width: 33px !important; } .sheet .sec td, .sheet .sec td.p { padding-top: 2px !important; padding-bottom: 4px !important; } } /* smallest phone: Upper / You / CPU / Lower sit a little higher, clear of the gold line */ /* the smallest phone with large text: a little more room for the box names */ /* Subtotal / Bonus +35 / Quint +100 stay on one line (shrunk to fit in JS) */
 .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin: 4px auto 0; width: 40px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--brass); transition: width .5s; }
 .bar.done i { background: #8cc49a; }
@@ -2222,7 +2222,23 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (wrap && el.scrollWidth > el.clientWidth + 1) { el.style.setProperty('white-space', 'normal', 'important'); el.style.lineHeight = '1.1'; }
     });
   }
-  function fitSheet() { fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
+  // the scorecard must fit its card without scrolling (Total always in view), even with Safari's bars showing or
+  // large text: first squeeze the row heights, and only if that isn't enough, scale the whole card down a little
+  function fitSheetHeight() {
+    const sh = $('sheet'), card = sh.parentElement;
+    sh.style.removeProperty('zoom');
+    const tds = [...sh.querySelectorAll('td')];
+    tds.forEach(td => td.style.removeProperty('height'));
+    const over = () => card.scrollHeight - card.clientHeight > 1;
+    if (!card.clientHeight || !over()) return;
+    const k = Math.max(.6, card.clientHeight / card.scrollHeight);
+    const hs = tds.map(td => parseFloat(getComputedStyle(td).height) || 0);
+    tds.forEach((td, i) => { if (hs[i]) td.style.setProperty('height', (hs[i] * k).toFixed(1) + 'px', 'important'); });
+    if (!over()) return;
+    const z = parseFloat(getComputedStyle(sh).zoom) || 1;
+    sh.style.setProperty('zoom', Math.max(.8, z * card.clientHeight / card.scrollHeight * .995).toFixed(3), 'important');
+  }
+  function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
   function fitSeats() {
     document.querySelectorAll('.seat .nm span, .seat .nm small').forEach(el => fitLine(el, 8.5));
   }
