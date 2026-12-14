@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215013000">
+<meta name="pips-build" content="20261215030000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -138,9 +138,9 @@ button { font: inherit; color: inherit; }
 .chip { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.02); transition: box-shadow .3s, background .3s; }
 .chip.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.07); }
 .chip div { min-width: 0; }
-.chip span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .chip.cur span { color: var(--text); }
-.chip small { display: block; font-family: var(--mono); font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.chip small { display: block; font-family: var(--mono); font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: clip; min-height: 1.3em; }
 .chip b { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
 .chip.lead b { color: var(--brass); }
 
@@ -148,12 +148,12 @@ button { font: inherit; color: inherit; }
 .seat { display: none; }
 .seat .who { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255,255,255,.02); flex: 1; transition: box-shadow .3s, background .3s; }
 .seat .who.cur { box-shadow: inset 0 0 0 1.5px var(--brass); background: rgba(220,171,85,.08); }
-.seat .av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 9px; letter-spacing: -.02em; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); transition: background .3s, color .3s; }
+.seat .av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 9px; line-height: 1; letter-spacing: -.02em; background: var(--lacquer-hi); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); transition: background .3s, color .3s; }
 .seat .who.cur .av { background: var(--brass); color: #1d1505; box-shadow: none; }
-@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 28px; height: 28px; font-size: 7.5px; } }
+@media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } }
 .seat .nm { flex: 1; min-width: 0; }
-.seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .seat .nm small.none { color: var(--muted); font-weight: 600; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 
@@ -259,7 +259,7 @@ button { font: inherit; color: inherit; }
   .sheet { table-layout: fixed; }
   .sheet thead th.p { width: 38px; padding: 0 1px; }
   .sheet td.v { padding: 0 1px; }
-  .lab b { overflow: hidden; text-overflow: ellipsis; }
+  .lab b { overflow: hidden; text-overflow: clip; }
   .sheet .bar { width: auto; max-width: 26px; margin-inline: 4px; }
   .sheet .sec td { height: 24px; padding-top: 6px; font-size: 10.5px; }
   .sheet .sec td span { display: none; }
@@ -292,6 +292,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .lock { color: #4a5868; font-size: 12px; }
 .sheet tr.sub td { height: 34px; color: var(--muted); font-size: 12.5px; }
 .sheet tr.sub td.v { font-size: 13px; color: var(--text); }
+.sheet tr.sub td:first-child { white-space: nowrap; overflow: hidden; }
+@media (max-width: 360px) { html[data-text="l"] .sheet .sec td.p { width: 33px !important; } } /* the smallest phone with large text: a little more room for the box names */ /* Subtotal / Bonus +35 / Quint +100 stay on one line (shrunk to fit in JS) */
 .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin: 4px auto 0; width: 40px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--brass); transition: width .5s; }
 .bar.done i { background: #8cc49a; }
@@ -432,7 +434,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   #seatBottom { order: 5; margin-top: 8px; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
-  .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
+  .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
   .lights i { width: 9px; height: 9px; }
   .lights { flex-direction: column-reverse; gap: 5px; } /* stacked beside the Throw button, giving it the width; they empty from the top, so the last throw is the bottom dot */
   .card { display: flex; padding: 0 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge */
@@ -572,7 +574,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <h3 id="setupTitle">New game</h3>
     <p>How do you want to play?</p>
     <div class="seg modes" id="seg" role="radiogroup" aria-label="Game mode">
-      <button role="radio" aria-checked="true" data-n="bot"><b>vs Computer</b><small>Play against the computer</small></button>
+      <button role="radio" aria-checked="true" data-n="bot"><b>vs CPU</b><small>Play against the computer</small></button>
       <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Start a game and invite a friend on their own phone</small></button>
       <button role="radio" aria-checked="false" data-n="join"><b>Join a game</b><small>Enter the code from a friend&#x2019;s screen</small></button>
       <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; Play</b><small>Two players take turns on this phone</small></button>
@@ -657,8 +659,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       </div>
     </div>
     <div class="set">
-      <div class="set-h">Computer</div>
-      <div class="seg" id="levelSeg" role="radiogroup" aria-label="Computer difficulty">
+      <div class="set-h">CPU</div>
+      <div class="seg" id="levelSeg" role="radiogroup" aria-label="CPU difficulty">
         <button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Intermediate</button><button role="radio" data-v="pro">Pro</button>
       </div>
     </div>
@@ -807,7 +809,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const remoteTurn = () => online() && !state.over && (state.cur !== net.me || !net.connected);
   let pipsAuto = false; // a first Quint is about to fill itself in: the card and dice wait
   const locked = () => isBot() || remoteTurn() || pipsAuto;
-  const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].name;
+  const attr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].bot ? 'CPU' : state.players[i].name;
   const shortOf = i => online() ? (i === net.me ? 'You' : 'Opp') : state.players[i].short;
   const tagOf = i => state.players[i].bot ? 'CPU' : online() ? (i === net.me ? 'YOU' : 'OPP') : state.players[i].name === 'You' ? 'YOU' : 'P' + (i + 1);
   const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Opponent: ${n.s} in ${n.label}`; };
@@ -850,7 +853,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function newState(mode) {
     const mk = (name, short, bot) => ({ name, short, bot, scores: Object.fromEntries(CATS.map(c => [c.id, null])), fiveBonus: 0 });
     const players = mode === 'online' ? [mk('Player 1', 'P1', false), mk('Player 2', 'P2', false)]
-      : mode === 'bot' ? [mk('You', 'You', false), mk('Computer', 'CPU', true)]
+      : mode === 'bot' ? [mk('You', 'You', false), mk('CPU', 'CPU', true)]
       : +mode === 1 ? [mk('You', 'Score', false)]
       : Array.from({ length: +mode }, (_, i) => mk('Player ' + (i + 1), 'P' + (i + 1), false));
     return {
@@ -1797,7 +1800,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     state.cur = (state.cur + 1) % state.players.length;
     if (state.cur === (state.first || 0)) state.round++; // a round ends when it's back to whoever threw first
     if (state.round > 13) { state.over = true; state.round = 13; finish(); }
-    else if (state.players.length > 1) flash(state.players[state.cur].bot ? "Computer's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
+    else if (state.players.length > 1) flash(state.players[state.cur].bot ? "CPU's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
     render();
     sync();
     if (isBot()) setTimeout(botTurn, 500);
@@ -1814,7 +1817,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       html = `<div class="big">${top}</div><p>${newBest ? 'A new personal best.' : 'Your best is ' + best + '.'} ${top >= 300 ? 'That is an exceptional game.' : top >= 250 ? 'A strong game.' : top >= 200 ? 'A solid game.' : 'A typical game lands a little over 200.'}</p>`;
     } else {
       const tie = ranked.filter(r => r.t === top).length > 1;
-      const head = tie ? 'A tie at the top.' : online() ? (ranked[0].i === net.me ? 'You win!' : 'Your opponent wins this one.') : state.mode === 'bot' ? (ranked[0].bot ? 'The computer wins this one.' : 'You beat the computer!') : ranked[0].name + ' wins.';
+      const head = tie ? 'A tie at the top.' : online() ? (ranked[0].i === net.me ? 'You win!' : 'Your opponent wins this one.') : state.mode === 'bot' ? (ranked[0].bot ? 'The CPU wins this one.' : 'You beat the CPU!') : ranked[0].name + ' wins.';
       const youLost = !tie && (online() ? ranked[0].i !== net.me : state.mode === 'bot' && ranked[0].bot);
       html = `<p>${head}${newBest ? (youLost ? ' Still, that\u2019s a new best score on this device.' : ' New best score on this device.') : ''}</p>
         <ul class="results">${ranked.map(r => `<li class="${r.t === top ? 'win' : ''}"><span>${r.name}</span><b>${r.t}</b></li>`).join('')}</ul>`;
@@ -2083,9 +2086,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     saveGame();
     if (renderer) fit(); // entering or leaving an online game swaps to or from the shared tray
     const p = state.players[state.cur], multi = state.players.length > 1;
-    $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>Computer</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
+    $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>CPU</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
     $('round').textContent = state.round;
-    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs Computer' : state.mode === '1' ? 'Solo' : 'Pass & Play';
+    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs CPU' : state.mode === '1' ? 'Solo' : 'Pass & Play';
     $('modeBtn').title = 'Change mode (starts a new game)';
     const tots = state.players.map(pl => totals(pl).total), lead = Math.max(...tots);
     $('board').hidden = !multi;
@@ -2093,7 +2096,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
-      return `<div class="who ${on ? 'cur' : ''}"><span class="av" aria-hidden="true">${tagOf(i)}</span><span class="nm"><span>${label}</span>${pl.lastCat ? `<small>${pl.lastCat} +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av" aria-hidden="true">${tagOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${pl.lastCat ? `<small data-alt="+${pl.lastPts}">${pl.lastCat} +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none" data-alt="No score" data-alt-first="1">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
@@ -2172,6 +2175,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Quint +100</td>${order.map(i => state.players[i]).map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
       <tr class="grand"><td>Total</td>${T.map(t => `<td class="v">${t.total}</td>`).join('')}</tr>
     </tbody>`;
+    fitSheet();
   }
     function applyHints() {
     [...$('readout').children].forEach(el => el.classList.toggle('hint', hintIdx.includes(+el.dataset.i)));
@@ -2188,15 +2192,35 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     let f = parseFloat(getComputedStyle(sp).fontSize);
     while (sp.scrollWidth > sp.clientWidth + 1 && f > 8.5) { f -= .5; sp.style.fontSize = f + 'px'; }
   }
-  // the last-score line under each player's name: shrink a little rather than cut it off
-  function fitSeats() {
-    document.querySelectorAll('.seat .nm small').forEach(sm => {
-      sm.style.fontSize = '';
-      let f = parseFloat(getComputedStyle(sm).fontSize);
-      while (sm.scrollWidth > sm.clientWidth + 1 && f > 8.5) { f -= .5; sm.style.fontSize = f + 'px'; }
+  // never cut a line off with "…": first a touch smaller, then a shorter wording (data-alt), then smaller still
+  function fitLine(el, min) {
+    el.style.removeProperty('font-size'); el.style.removeProperty('white-space'); el.style.removeProperty('line-height');
+    if (el.dataset.alt) { if (el.dataset.full == null) el.dataset.full = el.textContent; else el.textContent = el.dataset.full; }
+    if (!el.clientWidth) return;
+    const over = () => el.scrollWidth > el.clientWidth + 1, base = parseFloat(getComputedStyle(el).fontSize);
+    const shrink = lo => { let f = base; while (over() && f > lo) { f -= .5; el.style.setProperty('font-size', f + 'px', 'important'); } };
+    if (!over()) return;
+    if (!el.dataset.altFirst) { shrink(base - 1.5); if (!over()) return; }
+    if (el.dataset.alt) { el.style.removeProperty('font-size'); el.textContent = el.dataset.alt; if (!over()) return; }
+    shrink(min);
+  }
+  // a column of labels shrinks together, so they stay one size; whatever still doesn't fit goes onto two lines
+  function fitGroup(sel, min, wrap) {
+    const els = [...document.querySelectorAll(sel)].filter(el => el.clientWidth);
+    els.forEach(el => fitLine(el, min));
+    const sizes = els.map(el => parseFloat(getComputedStyle(el).fontSize));
+    if (!sizes.length) return;
+    const f = Math.min(...sizes);
+    els.forEach(el => {
+      if (parseFloat(getComputedStyle(el).fontSize) > f) el.style.setProperty('font-size', f + 'px', 'important');
+      if (wrap && el.scrollWidth > el.clientWidth + 1) { el.style.setProperty('white-space', 'normal', 'important'); el.style.lineHeight = '1.1'; }
     });
   }
-  addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); });
+  function fitSheet() { fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
+  function fitSeats() {
+    document.querySelectorAll('.seat .nm span, .seat .nm small').forEach(el => fitLine(el, 8.5));
+  }
+  addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); fitSheet(); });
   function setHint(id) {
     hintIdx = id && state.rolled && !rolling ? contrib(id, vals()) : [];
     applyHints();
@@ -3003,7 +3027,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }
     if (!join && data && ok(data.state)) {
       state = data.state; rolling = false; hintIdx = [];
-      state.players.forEach((pl, i) => { if (!pl.short) pl.short = state.players.length === 1 ? 'Score' : 'P' + (i + 1); });
+      state.players.forEach((pl, i) => { if (pl.bot) pl.name = 'CPU'; if (!pl.short) pl.short = state.players.length === 1 ? 'Score' : 'P' + (i + 1); });
       if (renderer) placeAtRest();
       render();
       showHome(); // Continue resumes it (and the CPU's turn, if it was mid-turn)
