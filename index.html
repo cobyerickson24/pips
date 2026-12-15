@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215230000">
+<meta name="pips-build" content="20261215233000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -206,7 +206,7 @@ button { font: inherit; color: inherit; }
 .lights { display: flex; gap: 7px; align-items: center; }
 .lights i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--brass-deep); transition: background .25s, box-shadow .25s; }
 .lights i.on { background: var(--brass); border-color: var(--brass); box-shadow: 0 0 10px rgba(220,171,85,.55); }
-html.woodlights .act .lights { display: none; } /* test: the lights are in the tray's wood instead */
+html.woodlights .act .lights { display: none; } /* phones: the lights are in the tray's wood instead */
 .roll {
   font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .04em;
   color: #1d1505; border: 0; border-radius: 14px; padding: 13px 28px; cursor: pointer; min-width: 150px;
@@ -778,12 +778,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (BACKUP_KEYS.includes(k)) backupSoon(); },
   };
-  // test link: ?lights=wood moves the throws-left lights from beside the Throw button into the wood under the hold
-  // slots (phone tray only; remembered on this device; ?lights=off goes back)
-  const WOOD_LIGHTS = (() => { try { const m = location.search.match(/[?&]lights=(wood|off)\b/); if (m) localStorage.setItem('quint-lights', m[1] === 'wood' ? 'wood' : ''); return localStorage.getItem('quint-lights') === 'wood'; } catch (e) { return false; } })();
-  // test link: ?holders=both gives the CPU or online opponent their own hold row at the far end of the phone tray
-  // (remembered on this device; ?holders=one goes back)
-  const TOP_HOLD = (() => { try { const m = location.search.match(/[?&]holders=(both|one)\b/); if (m) localStorage.setItem('quint-holders', m[1] === 'both' ? 'both' : ''); return localStorage.getItem('quint-holders') === 'both'; } catch (e) { return false; } })();
+  // phone tray: the throws-left lights are set into the wood under the hold slots
+  // (?lights=off puts them back beside the Throw button on this device, for comparison; ?lights=wood undoes that)
+  const WOOD_LIGHTS = (() => { try { const m = location.search.match(/[?&]lights=(wood|off)\b/); if (m) localStorage.setItem('quint-lights', m[1] === 'off' ? 'off' : ''); return localStorage.getItem('quint-lights') !== 'off'; } catch (e) { return true; } })();
+  // phone tray: the CPU or online opponent has their own hold row at the far end, the side they throw from
+  // (?holders=one goes back to a single row on this device, for comparison; ?holders=both undoes that)
+  const TOP_HOLD = (() => { try { const m = location.search.match(/[?&]holders=(both|one)\b/); if (m) localStorage.setItem('quint-holders', m[1] === 'one' ? 'one' : ''); return localStorage.getItem('quint-holders') !== 'one'; } catch (e) { return true; } })();
   const TOP_ROOM = 1.3; // wood taken from the far end of the felt for that row
   const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
@@ -1183,7 +1183,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     })();
-    for (let i = 0; i < 10; i++) { // 5 for you, 5 for the far hold row (test)
+    for (let i = 0; i < 10; i++) { // 5 for you, 5 for the far hold row
       const slot = new THREE.Group();
       const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].base), roughness: 1 }));
       pocketMats.push(pocket.material);
@@ -1395,7 +1395,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     return { kind, a, top: !!top, vh: Vh, vw: W, x0: railX + 0.84, x1, rcTop: new THREE.Vector3(Vh / 2 - 0.78, 0, 0), z0: -W / 2 + F + 0.07, z1: W / 2 - F - 0.07, rc: new THREE.Vector3(railX, 0, 0), ax: new THREE.Vector3(0, 0, 1), sp: 0.98, rl: 5.1 };
   }
   const tc = () => ({ x: (tray.x0 + tray.x1) / 2, z: (tray.z0 + tray.z1) / 2 });
-  // the far hold row (test): the CPU's or online opponent's held dice sit on their side of the tray
+  // the far hold row: the CPU's or online opponent's held dice sit on their side of the tray
   const wantTopRow = () => TOP_HOLD && !!state && (state.mode === 'bot' || online());
   const theirSide = () => !!(tray && tray.top && state && (state.players[state.cur].bot || (online() && state.cur !== net.me)));
   const slotPos = (j, top = theirSide()) => (top && tray.rcTop ? tray.rcTop : tray.rc).clone().addScaledVector(tray.ax, (j - 2) * tray.sp).setY(HS + 0.08);
@@ -1484,10 +1484,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     });
     rings.forEach((r, j) => { const p = slotPos(j % 5, j >= 5); r.position.set(p.x, 0, p.z); r.visible = j < 5 || !!t.top; });
     trayLights = [];
-    if (!wide && WOOD_LIGHTS) { // three lights set into the wood under the hold slots, a little above halfway between the bottom edge and the slots (it reads as centered): lit for each throw left
+    if (!wide && WOOD_LIGHTS) { // three lights set into the wood under the hold slots, halfway between the slots and the bottom edge: lit for each throw left
       const glowTex = rings[0].userData.glow.material.map;
       for (let k = 0; k < 3; k++) {
-        const g = new THREE.Group(); g.position.set(-t.vh / 2 + (t.rc.x - 0.45 + t.vh / 2) * 0.6, 0.0805, (k - 1) * 0.62);
+        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.0805, (k - 1) * 0.62);
         const rim = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 32), new THREE.MeshBasicMaterial({ color: srgb(0x8a6428) }));
         const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: srgb(0x2a190d) }));
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xffa03c), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
