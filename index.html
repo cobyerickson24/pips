@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216223000">
+<meta name="pips-build" content="20261216230000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -416,6 +416,10 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .tabs button[aria-selected="true"] { background: rgba(220,171,85,.14); color: var(--brass); }
 /* text size: scales the scorecard, messages, players and dialogs */
 html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat, html[data-text="l"] .panel > *, html[data-text="l"] .board { zoom: 1.12; }
+@media (min-width: 400px) and (max-width: 880px) { /* big phones (Plus / Pro Max): Normal text a touch bigger, as there's room */
+  html:not([data-text="l"]) .sheet, html:not([data-text="l"]) .seat { zoom: 1.06; }
+  html:not([data-text="l"]) .layout, html:not([data-text="l"]) .top { grid-template-columns: minmax(0, 1fr) minmax(150px, .92fr); } /* and a slightly wider scorecard, so the box names can use it */
+}
 @media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
   html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
   .tools .ghost { white-space: nowrap; }
