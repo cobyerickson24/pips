@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216183000">
+<meta name="pips-build" content="20261216190000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -441,6 +441,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .stage { order: 3; }
   .controls { order: 4; margin-top: 8px; }
   #seatBottom { order: 5; margin-top: 8px; }
+  /* test layout (?flip=1): your card right under the tray, the Throw button at the bottom under your thumb */
+  html.flip #seatBottom { order: 4; }
+  html.flip .controls { order: 5; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
   .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
@@ -525,6 +528,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <nav class="homeLinks" aria-label="More"><button id="hSet">Settings</button>&#xb7;<button id="hStats">Stats</button>&#xb7;<button id="hRules">How to play</button></nav>
   </div>
 </div>
+<script>
+  // test layout switch: ?flip=1 turns it on (remembered, so it carries into the Home Screen app), ?flip=0 off
+  (() => { try { const f = new URLSearchParams(location.search).get('flip'); if (f !== null) localStorage.setItem('quint-flip', f);
+    if (localStorage.getItem('quint-flip') === '1') document.documentElement.classList.add('flip'); } catch (e) {} })();
+</script>
 <script>
   // Set the home buttons before the first paint, from the saved game: "Continue game" when one is in progress,
   // otherwise "Play vs CPU" highlighted. The game's own code sets the same thing, but only after the 3D table is
@@ -2449,7 +2457,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     // line up)
     const tr = ga[1].closest('tr'), tds = [...tr.children], me = sb.closest('.who');
     tds.forEach(td => td.style.removeProperty('height'));
-    const want = me.getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
+    const flip = document.documentElement.classList.contains('flip'), want = (flip ? document.querySelector('.controls .act') : me).getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
     const d0 = want - tr.getBoundingClientRect().top;
     if (Math.abs(d0) > .3 && Math.abs(d0) < 60) {
       const h0 = parseFloat(getComputedStyle(tds[0]).height) || 40;
@@ -2457,6 +2465,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; }
       set((lo + hi) / 2);
     }
+    if (flip) return; // the totals sit centered in their row, beside the Throw button
     level(ga.slice(1), mid(sb), mid);
     if (nm) level([ga[0]], base(nm));
   }
