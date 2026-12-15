@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216060000">
+<meta name="pips-build" content="20261216063000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1253,7 +1253,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     buildTray(trayFor('wide'));
     plane(wallPM, [0, 9, 0], [1, 0, 0], Math.PI / 2);
 
-    const geo = roundedBox(DS, DICE_REAL ? 0.06 : 0.1, 6);
+    const geo = roundedBox(DS, DICE_REAL ? 0.08 : 0.1, 6);
     const tex = {}; [1,2,3,4,5,6].forEach(n => tex[n] = faceTexture(n));
     const env = DICE_REAL ? diceEnv() : null, bumps = {}; if (DICE_REAL) [1,2,3,4,5,6].forEach(n => bumps[n] = pipBump(n));
     for (let i = 0; i < 5; i++) {
