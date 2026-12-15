@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216000000">
+<meta name="pips-build" content="20261216003000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1230,6 +1230,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const m = new THREE.Mesh(geo, mats);
       m.castShadow = true; m.userData.i = i; scene.add(m); meshes.push(m);
       const b = new CANNON.Body({ mass: 1, material: diceMat, shape: new CANNON.Box(new CANNON.Vec3(HS, HS, HS)) });
+      b.collisionFilterMask = -1; // touch everything, the floor included (it's in its own group; the library's default reaches group 1 only)
       b.linearDamping = 0.05; b.angularDamping = 0.14; b.sleepSpeedLimit = 0.15; b.sleepTimeLimit = 0.4;
       b.addEventListener('collide', e => onHit(i, e));
       world.addBody(b); bodies.push(b);
