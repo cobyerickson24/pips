@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216010000">
+<meta name="pips-build" content="20261216013000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -410,7 +410,6 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: rgba(220,171,85,.14); color: var(--brass); }
 /* text size: scales the scorecard, messages, players and dialogs */
-html[data-text="s"] .sheet, html[data-text="s"] .msg, html[data-text="s"] .seat, html[data-text="s"] .panel > *, html[data-text="s"] .board { zoom: .9; }
 html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat, html[data-text="l"] .panel > *, html[data-text="l"] .board { zoom: 1.12; }
 @media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
   html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
@@ -660,7 +659,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div class="set">
       <div class="set-h">Text size</div>
       <div class="seg" id="textSeg" role="radiogroup" aria-label="Text size">
-        <button role="radio" data-v="s">Small</button><button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button>
+        <button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button>
       </div>
     </div>
     <div class="set">
@@ -863,7 +862,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const noteText = () => { const n = state.note; if (!n) return ''; if (typeof n === 'string') return n; return n.p === net.me ? '' : `Opponent: ${n.s} in ${n.label}`; };
   let muted = store.get('pips-muted', false);
   // Settings page choices, kept on this device
-  const settings = Object.assign({ vibe: true, volume: 0.8, text: 'm', level: 'mid', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
+  // new players start on Large text on phones 390pt wide or more (every recent iPhone but the mini and SE), where it
+  // fills the screen best; the smallest phones and tablets/computers start on Normal
+  const phoneW = (() => { try { return Math.min(screen.width, screen.height); } catch (e) { return 0; } })();
+  const settings = Object.assign({ vibe: true, volume: 0.8, text: phoneW >= 390 && phoneW < 600 ? 'l' : 'm', level: 'mid', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
   const saveSettings = () => store.set('pips-settings', settings);
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   const DICE = {
@@ -882,7 +884,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', sw: ['#8e7048', '#6e5434'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
-  if (!['s', 'm', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
+  if (settings.text === 's') settings.text = 'm'; // "Small" was removed
+  if (!['m', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
   if (settings.felt === 'plum') settings.felt = 'camel'; // Plum was replaced by Camel
   // wood for the tray (light/dark: early and late growth-ring colors; N: rings across a tile; cath: flat-sawn arches; ribbon: quartersawn sheen)
   const WOOD = {
