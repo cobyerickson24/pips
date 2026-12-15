@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216120000">
+<meta name="pips-build" content="20261216123000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -525,6 +525,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <nav class="homeLinks" aria-label="More"><button id="hSet">Settings</button>&#xb7;<button id="hStats">Stats</button>&#xb7;<button id="hRules">How to play</button></nav>
   </div>
 </div>
+<script>
+  // Set the home buttons before the first paint, from the saved game: "Continue game" when one is in progress,
+  // otherwise "Play vs CPU" highlighted. The game's own code sets the same thing, but only after the 3D table is
+  // built, a second or two later, so the highlight used to fade in on its own.
+  (() => { try {
+    const g = JSON.parse(localStorage.getItem('pips-save') || 'null');
+    const on = g && Array.isArray(g.players) && g.mode && g.mode !== 'online' && !g.over &&
+      (g.round > 1 || g.rolled || g.players.some(p => p.scores && Object.values(p.scores).some(v => v !== null)));
+    if (on) { const c = document.getElementById('hCont'); c.hidden = false;
+      document.getElementById('hContSub').textContent = (g.mode === 'bot' ? 'vs CPU' : g.mode === '1' ? 'Solo' : 'Pass & play') + ' \u00b7 Round ' + g.round + ' of 13'; }
+    else document.querySelector('.hb[data-n="bot"]').classList.add('lead');
+  } catch (e) {} })();
+</script>
 <div class="app">
   <header class="top">
     <div class="brand">
