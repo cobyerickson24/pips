@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216153000">
+<meta name="pips-build" content="20261216160000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1717,7 +1717,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const oppTop = () => true;
   function release() {
     const tall = tray.kind === 'tall';
-    const along = tall ? 35 + Math.random() * 6 : 19 + Math.random() * 6, /* the wide tray: most throws reach the far wall, like real dice in a tray */ across = (Math.random() - .5) * (tall ? 7 : 12);
+    const along = tall ? 33 + Math.random() * 6 : 19 + Math.random() * 6, /* the wide tray: most throws reach the far wall, like real dice in a tray */ across = (Math.random() - .5) * (tall ? 7 : 12);
     const fromTop = oppTop() && state.players[state.cur].bot;
     const vx = tall ? (fromTop ? -along : along) : across, vz = tall ? across : -along;
     const free = [];
