@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216190000">
+<meta name="pips-build" content="20261216193000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -439,11 +439,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
      connection shows over the tray. It stays for screen readers. */
   .msg { position: absolute !important; width: 1px; height: 1px !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; min-height: 0; margin: 0; padding: 0; }
   .stage { order: 3; }
-  .controls { order: 4; margin-top: 8px; }
-  #seatBottom { order: 5; margin-top: 8px; }
-  /* test layout (?flip=1): your card right under the tray, the Throw button at the bottom under your thumb */
-  html.flip #seatBottom { order: 4; }
-  html.flip .controls { order: 5; }
+  /* your card right under the tray, mirroring the CPU's above it; the Throw button at the bottom, under your thumb */
+  #seatBottom { order: 4; margin-top: 8px; }
+  .controls { order: 5; margin-top: 8px; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
   .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
@@ -528,11 +526,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <nav class="homeLinks" aria-label="More"><button id="hSet">Settings</button>&#xb7;<button id="hStats">Stats</button>&#xb7;<button id="hRules">How to play</button></nav>
   </div>
 </div>
-<script>
-  // test layout switch: ?flip=1 turns it on (remembered, so it carries into the Home Screen app), ?flip=0 off
-  (() => { try { const f = new URLSearchParams(location.search).get('flip'); if (f !== null) localStorage.setItem('quint-flip', f);
-    if (localStorage.getItem('quint-flip') === '1') document.documentElement.classList.add('flip'); } catch (e) {} })();
-</script>
 <script>
   // Set the home buttons before the first paint, from the saved game: "Continue game" when one is in progress,
   // otherwise "Play vs CPU" highlighted. The game's own code sets the same thing, but only after the 3D table is
@@ -808,7 +801,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const WOOD_LIGHTS = true;
   // phone tray: the CPU or online opponent has their own hold row at the far end, the side they throw from
   const TOP_HOLD = true;
-  try { ['quint-throw', 'quint-lights', 'quint-holders', 'quint-dicefx'].forEach(k => localStorage.removeItem(k)); } catch (e) {} // old test-link switches
+  try { ['quint-throw', 'quint-lights', 'quint-holders', 'quint-dicefx', 'quint-flip'].forEach(k => localStorage.removeItem(k)); } catch (e) {} // old test-link switches
   const TOP_ROOM = 1.3; // wood taken from the far end of the felt for that row
   const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
@@ -2431,33 +2424,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
   // player card beside it (they're in separate columns, so they only line up by chance otherwise)
   function alignTotal() {
-    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b'), nm = document.querySelector('#seatBottom .nm span');
+    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], act = document.querySelector('.controls .act');
     ga.forEach(el => el.style.removeProperty('top'));
-    if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
-    const base = el => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
-    // the word Total lines up with the word You, and the totals with your score
-    // digits: line up the middle of the digits, not their baseline. The totals use a taller, narrower font, so on a
-    // shared baseline their tops stood higher than your score's
-    const cv = document.createElement('canvas').getContext('2d');
-    const mid = el => { const cs = getComputedStyle(el); cv.font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
-      const r = cv.measureText('0123456789').actualBoundingBoxAscent / 100;
-      const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:1em;vertical-align:baseline'; el.appendChild(m);
-      const q = m.getBoundingClientRect(); m.remove(); return q.bottom - r * q.height / 2; };
-    const level = (els, target, at = base) => {
-      const y0 = at(els[0]), d = target - y0;
-      if (Math.abs(d) < .3 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
-      // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
-      els.forEach(el => el.style.top = d.toFixed(1) + 'px');
-      const moved = at(els[0]) - y0;
-      if (Math.abs(moved) > .1) els.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
-    };
-    // the Total row is sized so its gold line meets the top of your player card beside it; the Total then sits halfway
-    // between that line and the card's bottom edge, and the totals line up with your score. The table spreads part of
-    // any change over its other rows, so the height is found by halving the range a few times (a taller row moves the
-    // line up)
-    const tr = ga[1].closest('tr'), tds = [...tr.children], me = sb.closest('.who');
+    if (!ga[1] || !ga[1].offsetParent || !act || !act.offsetParent) return;
+    // the Total row is sized so its gold line meets the top of the Throw button beside it, and its numbers sit
+    // centered like the button's label. The table spreads part of any change over its other rows, so the height is
+    // found by halving the range a few times (a taller row moves the line up)
+    const tr = ga[1].closest('tr'), tds = [...tr.children];
     tds.forEach(td => td.style.removeProperty('height'));
-    const flip = document.documentElement.classList.contains('flip'), want = (flip ? document.querySelector('.controls .act') : me).getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
+    const want = act.getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
     const d0 = want - tr.getBoundingClientRect().top;
     if (Math.abs(d0) > .3 && Math.abs(d0) < 60) {
       const h0 = parseFloat(getComputedStyle(tds[0]).height) || 40;
@@ -2465,10 +2440,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; }
       set((lo + hi) / 2);
     }
-    if (flip) return; // the totals sit centered in their row, beside the Throw button
-    level(ga.slice(1), mid(sb), mid);
-    if (nm) level([ga[0]], base(nm));
   }
+
   function fitSeats() {
     document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
   }
