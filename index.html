@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216233000">
+<meta name="pips-build" content="20261217000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -187,7 +187,8 @@ button { font: inherit; color: inherit; }
 .netWait i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(220,171,85,.25); border-top-color: var(--brass); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fadeIn { from { opacity: 0; } }
-@media (max-width: 880px) { .banner { font-size: 14px; white-space: normal; text-wrap: balance; text-align: center; width: max-content; max-width: 86%; line-height: 1.25; padding: 9px 14px; } }
+@media (max-width: 880px) { .banner { font-size: 14px; white-space: nowrap; text-align: center; width: max-content; max-width: 94%; line-height: 1.25; padding: 9px 12px; overflow: hidden; text-overflow: ellipsis; } /* always one line: shrunk to fit in flash() */ }
+@media (max-width: 360px) { .banner { padding: 8px 7px; } }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } 25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.97); } }
 
 /* Controls under the stage */
@@ -1938,7 +1939,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
       // an extra Quint is a joker; say so here, since phones have no status line to explain the lit boxes
-      flash(p.scores.five === 50 ? 'Quint again! +100 \u00b7 Joker: pick a lit box' : p.scores.five === 0 ? 'Quint! Joker: pick a lit box' : 'Quint!');
+      flash(p.scores.five === 50 ? 'Quint! +100' : 'Quint!');
+      if (p.scores.five !== null) setTimeout(() => { if (state.rolled && !rolling && state.players[state.cur] === p) flash('Pick a lit box'); }, 1500);
       if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); if (myTurn()) buzz('pips'); }
       // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
@@ -1948,7 +1950,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       }
     }
     else if (state.rollsLeft > 0 && myTurn() && !state.players[state.cur].bot && !store.get('quint-holdtip', false)) {
-      store.set('quint-holdtip', true); flash('Tap dice to hold them'); // once ever, after a first throw
+      store.set('quint-holdtip', true); flash('Tap dice to hold'); // once ever, after a first throw
     }
     render();
     if (online() && myTurn()) { sendDice(); sync(); }
@@ -1997,7 +1999,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     state.cur = (state.cur + 1) % state.players.length;
     if (state.cur === (state.first || 0)) state.round++; // a round ends when it's back to whoever threw first
     if (state.round > 13) { state.over = true; state.round = 13; finish(); }
-    else if (state.players.length > 1) flash(state.players[state.cur].bot ? "CPU's turn" : online() ? "Opponent's turn" : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
+    else if (state.players.length > 1) flash(state.players[state.cur].bot ? "CPU's turn" : online() ? 'Their turn' : state.mode === 'bot' ? 'Your turn' : state.players[state.cur].name + ' is up');
     render();
     sync();
     if (isBot()) setTimeout(botTurn, 500);
@@ -2528,6 +2530,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function flash(text) {
     const b = $('banner');
     b.textContent = text;
+    b.style.removeProperty('font-size');
+    if (matchMedia('(max-width: 880px)').matches) { let f = 14; const lo = innerWidth <= 360 ? 9.5 : 11; while (b.scrollWidth > b.clientWidth + 1 && f > lo) { f -= .5; b.style.setProperty('font-size', f + 'px'); } } // one line: shrink to fit the tray
     b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
     clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 2300);
   }
@@ -2921,9 +2925,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     hintIdx = []; rolling = false;
     if (renderer) placeAtRest();
     render();
-    if (online()) { if (net.connected) { flash(myTurn() ? (won ? 'You won, you throw first' : 'You throw first') : (won ? 'Opponent won, they throw first' : 'Opponent throws first')); sync(); } }
+    if (online()) { if (net.connected) { flash(myTurn() ? 'You throw first' : 'They throw first'); sync(); } }
     else if (state.mode === 'bot') flash('You throw first');
-    else if (state.players.length > 1) flash(state.players[state.cur].name + (won ? ' won, throws first' : ' is up'));
+    else if (state.players.length > 1) flash(state.players[state.cur].name + ' is up');
   }
 
   /* ================= online play ================= */
@@ -2976,7 +2980,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const was = net.connected;
     net.conn = null; net.connected = false;
     try { c && c.close(); } catch (e) {}
-    if (was) { render(); flash(why || 'Opponent disconnected'); }
+    if (was) { render(); flash(why || 'Connection lost'); }
     if (net.me === 1) retryJoin();
   }
   setInterval(() => {
@@ -3023,7 +3027,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     c.on('open', () => {
       clearTimeout(slow);
       net.connected = true; net.left = false; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
-      if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Opponent joined. You throw first' : 'Opponent is back'); chime(false); }
+      if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'You throw first' : "They're back"); chime(false); }
       else send({ t: 'hello', state, a: myStageA() });
       render();
     });
@@ -3082,7 +3086,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     state = o.state; rolling = false; hintIdx = [];
     if (renderer) placeAtRest();
     render();
-    flash('Back in your online game');
+    flash('Welcome back');
     try { await loadPeer(); } catch (e) { return; }
     openRoom(o.code, true);
   }
@@ -3094,7 +3098,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     state = saved || newState('online'); rolling = false;
     if (renderer) placeAtRest();
     render();
-    if (saved) flash('Back in your online game');
+    if (saved) flash('Welcome back');
     else {
       $('inviteTitle').textContent = 'Joining game';
       $('inviteText').textContent = 'Connecting to your opponent\u2019s phone\u2026';
@@ -3140,10 +3144,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const c = net.conn; net.conn = null; net.connected = false;
       try { c && c.close(); } catch (e) {}
       store.set(ONLINE_KEY, null);
-      if (state.over) flash('Your opponent left'); else chime(false);
+      if (state.over) flash('Opponent left'); else chime(false);
       render(); return;
     }
-    if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'Connected. Opponent throws first' : 'Reconnected'); chime(false); }
+    if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'They throw first' : 'Reconnected'); chime(false); }
     else if (m.t === 'hello') {
       // After a drop, whichever phone saw the later move of this same game has the true game: keep that one.
       const s = m.state;
@@ -3175,8 +3179,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       });
       railLayout();
     }
-    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Quint!' : 'Opponent rolled a Quint!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
-    if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur !== (state.first || 0))) flash(myTurn() ? 'Your turn' : "Opponent's turn");
+    if (wasRolling && !rolling && state.rolled && Math.max(...counts(vals())) === 5) { flash(myTurn() ? 'Quint!' : 'They got a Quint!'); if (myTurn()) { confetti(); chime(true); } else { rain(); sadTrombone(); } }
+    if (!state.over && prev && prev.mode === 'online' && prevCur !== state.cur && (state.round > 1 || state.cur !== (state.first || 0))) flash(myTurn() ? 'Your turn' : 'Their turn');
     if (!wasOver && state.over) finish();
     if (!state.over && !$('over').hidden) $('over').hidden = true;
     saveOnline();
