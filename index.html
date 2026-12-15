@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216033000">
+<meta name="pips-build" content="20261216040000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2175,6 +2175,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // keep the game in progress on this device, so closing the app doesn't lose it
   // (online games aren't saved: the connection to the other phone can't be restored from storage)
   function saveGame() { if (state && !rolling && state.mode !== 'online') store.set('pips-save', state); }
+  let popKey = '', popAt = 0;
   function render() {
     saveGame();
     if (renderer) fit(); // entering or leaving an online game swaps to or from the shared tray
@@ -2243,14 +2244,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     // column order: online, each phone shows its own player (YOU) in the first column
     const order = state.players.map((_, i) => i); if (online() && net.me) order.sort((a, b) => (b === net.me) - (a === net.me));
     const names = order.map(i => `<td class="p ${i === state.cur && !state.over ? 'cur' : ''}">${shortOf(i)}</td>`).join('');
+    // a new score pops in once: redraws during the pop carry it on from where it is (a fresh element would restart
+    // it, a visible second flash), and redraws after it show the number plainly
+    const lk = state.last ? state.last.p + ':' + state.last.id + ':' + state.round : '';
+    if (lk !== popKey) { popKey = lk; popAt = performance.now(); }
+    const popAge = performance.now() - popAt;
     const cell = (id, i) => {
       const pl = state.players[i], val = pl.scores[id], isCur = i === state.cur && !state.over;
       const cls = 'v' + (isCur ? ' cur' : '');
       if (val !== null) {
-        const fresh = state.last && state.last.p === i && state.last.id === id;
+        const fresh = state.last && state.last.p === i && state.last.id === id && popAge < 600;
         // each player's latest box keeps a soft gold tint until they score again (it used to be told on their card)
         const recent = id === (pl.lastId || (pl.lastCat && (CATS.find(c => (c.s || c.label) === pl.lastCat) || {}).id));
-        return `<td class="${cls}${recent ? ' lastbox' : ''}"><span class="${fresh ? 'fresh' : ''} ${val === 0 ? 'zero' : ''}">${val}</span></td>`;
+        return `<td class="${cls}${recent ? ' lastbox' : ''}"><span class="${fresh ? 'fresh' : ''} ${val === 0 ? 'zero' : ''}"${fresh && popAge > 30 ? ` style="animation-delay:-${Math.round(popAge)}ms"` : ''}>${val}</span></td>`;
       }
       if (isCur && L) {
         if (id in L.scores) { const s = L.scores[id]; return `<td class="${cls}"><button class="pot ${s === 0 ? 'z' : ''}" ${locked() ? 'disabled' : ''} data-cat="${id}" aria-label="Score ${s} in ${CATS.find(c => c.id === id).label}">${s}</button></td>`; }
