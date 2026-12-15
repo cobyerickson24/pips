@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216030000">
+<meta name="pips-build" content="20261216033000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -283,7 +283,7 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
 td.v { text-align: center !important; font-family: var(--mono); font-size: 15px; font-weight: 700; }
 td.v.cur { background: rgba(220,171,85,.035); }
 td.v .zero { color: var(--zero); opacity: .95; }
-td.v.lastbox > span { display: inline !important; padding: 2px 6px; border-radius: 6px; background: rgba(220,171,85,.15); box-shadow: inset 0 0 0 1px rgba(220,171,85,.42); animation: none; } /* inline: the tint never changes the row's height */
+td.v.lastbox > span, td.v.lastbox > span.zero { color: var(--brass); } /* each player's latest score reads in gold */
 td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
