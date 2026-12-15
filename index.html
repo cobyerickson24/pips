@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216213000">
+<meta name="pips-build" content="20261216220000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -107,7 +107,7 @@ button { font: inherit; color: inherit; }
   .card { min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 14px; padding: 0 2px 6px; -webkit-overflow-scrolling: touch; }
   /* header uses the same two columns as the tray and scorecard, so the buttons span the scorecard exactly */
   .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); gap: 10px; }
-  .brand { gap: 8px; }
+  .brand { gap: 8px; justify-content: center; } /* logo centered over the tray column */
   .brand h1 { font-size: 23px; }
   .mark { width: 30px; height: 30px; padding: 5px; border-radius: 8px; }
   .mark i { width: 4.5px; height: 4.5px; }
