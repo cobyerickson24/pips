@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216210000">
+<meta name="pips-build" content="20261216213000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -466,7 +466,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .sheet tbody tr.cat td:last-child::after { right: -3px; }
   .sheet { height: 100%; }
   .sheet th, .sheet td { height: auto; }
-  .sheet tbody tr.cat td { height: 30px; }
+  .sheet tbody tr.cat td, .sheet tbody tr.sub td { height: 30px; } /* Subtotal and Bonus too: with room to spare, every row grows by the same amount */
   /* phone scorecard text sizes (these win over the general rules above) */
   .lab b { font-size: 12px; letter-spacing: -.01em; }
   #sheet td.v { font-size: 16px; }
