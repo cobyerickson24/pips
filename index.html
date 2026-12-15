@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216170000">
+<meta name="pips-build" content="20261216180000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1849,7 +1849,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
           const spot = freeSpot(i, b.position);
           if (spot) {
             const f = topFace(i);
-            tweenTo(i, new THREE.Vector3(spot.x, HS, spot.z), faceUpQuat(f.v, Math.random() * 6.28), 280, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
+            const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w).premultiply(new THREE.Quaternion().setFromUnitVectors(f.n.clone().normalize(), UP)); tweenTo(i, new THREE.Vector3(spot.x, HS, spot.z), q, 280, () => { if (!state.dice[i].held) setDynamic(bodies[i]); });
           }
           stackTries[i] = 0; helpAt[i] = now + 400;
           return;
