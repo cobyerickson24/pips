@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216043000">
+<meta name="pips-build" content="20261216050000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -867,7 +867,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const saveSettings = () => store.set('pips-settings', settings);
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   // colored dice are a softer, satin finish: on a dark face a glossy highlight reads as a big white glare
-  const diceRough = () => settings.dice === 'ivory' ? .45 : .72;
+  const diceRough = () => settings.dice === 'ivory' ? .45 : .58;
   const DICE = {
     ivory:    { name: 'Ivory',    face: ['#fffbf3', '#f1e7d3', '#cbb995'], pip: ['#454a58', '#14161c'], one: ['#d9584a', '#8e2219'], rim: 'rgba(255,255,255,.7)' },
     ruby:     { name: 'Red',      face: ['#a64748', '#840001', '#490001'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#c25252', '#ad1818', '#680e0e'] },
@@ -1094,9 +1094,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d');
     const grd = g.createRadialGradient(96, 84, 10, 128, 128, 200);
-    // colored dice: the painted-in light spot is toned halfway down to the face color, so it doesn't read as glare
+    // colored dice: the painted-in light spot is toned a quarter of the way down to the face color, so it doesn't read as glare
     const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
-    grd.addColorStop(0, look === 'ivory' ? th.face[0] : mix(th.face[0], th.face[1], .5)); grd.addColorStop(.65, th.face[1]); grd.addColorStop(1, th.face[2]);
+    grd.addColorStop(0, look === 'ivory' ? th.face[0] : mix(th.face[0], th.face[1], .25)); grd.addColorStop(.65, th.face[1]); grd.addColorStop(1, th.face[2]);
     g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
     PIPS[n].forEach(k => {
       const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64;
@@ -1172,7 +1172,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       wall: new THREE.MeshStandardMaterial({ color: 0x1d2c3e, roughness: .35, metalness: .2 }),
       brass: new THREE.MeshStandardMaterial({ color: 0xdcab55, roughness: .3, metalness: .85 }),
       rail: null, // set below (walnut, like the frame)
-      wood: new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xffffff, roughness: .78, metalness: 0 }), // satin, not glossy: the key light's reflection used to sit as a bright patch on your shelf
+      wood: new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xffffff, roughness: .6, metalness: .02 }), // satin, not glossy: the key light's reflection used to sit as a bright patch on your shelf
     };
     trayMats.rail = trayMats.wood; trayMats.wood.userData.kind = settings.wood;
     // hold shelf: five die-shaped pockets with a brass outline; a held die's pocket glows warm
