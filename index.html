@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216013000">
+<meta name="pips-build" content="20261216020000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1760,9 +1760,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       b.angularDamping = b.position.y < HS + 0.05 && v < 0.6 && topFace(i).align > 0.97 ? 0.98 : 0.14;
       // a die that stays tipped without getting anywhere (wedged against a wall or another die, rocking in
       // place) is laid flat after a second, however much it jiggles
+      // (only time spent nearly still counts: a die still rocking or sliding is left to settle on its own, or it
+      // got snapped flat mid-motion, which looks like a random twist)
       if (!anims[i] && topFace(i).align < 0.94) {
         const far = tiltSince[i] && Math.hypot(b.position.x - tiltAt[i].x, b.position.z - tiltAt[i].z) > DS * 0.8;
-        if (!tiltSince[i] || far) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
+        if (!tiltSince[i] || far || v > 0.35 || w > 1.2) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
         else if (now - tiltSince[i] > 1300) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
       } else tiltSince[i] = 0;
       if (anims[i] || v > 0.25 || w > 0.8) stuckSince[i] = 0; // moving: not stuck
