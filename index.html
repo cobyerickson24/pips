@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215200000">
+<meta name="pips-build" content="20261215210000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -781,6 +781,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // test link: ?lights=wood moves the throws-left lights from beside the Throw button into the wood under the hold
   // slots (phone tray only; remembered on this device; ?lights=off goes back)
   const WOOD_LIGHTS = (() => { try { const m = location.search.match(/[?&]lights=(wood|off)\b/); if (m) localStorage.setItem('quint-lights', m[1] === 'wood' ? 'wood' : ''); return localStorage.getItem('quint-lights') === 'wood'; } catch (e) { return false; } })();
+  // test link: ?holders=both gives the CPU or online opponent their own hold row at the far end of the phone tray
+  // (remembered on this device; ?holders=one goes back)
+  const TOP_HOLD = (() => { try { const m = location.search.match(/[?&]holders=(both|one)\b/); if (m) localStorage.setItem('quint-holders', m[1] === 'both' ? 'both' : ''); return localStorage.getItem('quint-holders') === 'both'; } catch (e) { return false; } })();
+  const TOP_ROOM = 1.3; // wood taken from the far end of the felt for that row
   const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
   // clears on its own (it can, rarely, clear web storage when the phone is nearly full). If the web copy is ever
@@ -1179,7 +1183,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     })();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 10; i++) { // 5 for you, 5 for the far hold row (test)
       const slot = new THREE.Group();
       const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].base), roughness: 1 }));
       pocketMats.push(pocket.material);
@@ -1384,15 +1388,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     return t;
   }
-  function trayFor(kind, a) {
+  function trayFor(kind, a, top) {
     if (kind === 'wide') return { kind, x0: -5, x1: 5, z0: -3.4, z1: 2.6, rc: new THREE.Vector3(0, 0, 3.95), ax: new THREE.Vector3(1, 0, 0), sp: 1.5, rl: 8.2 };
     const W = 5.4, Vh = W / a, railX = -Vh / 2 + 0.8 + (WOOD_LIGHTS ? LIGHTS_ROOM : 0), F = 0.16; // F = frame thickness
-    return { kind, a, vh: Vh, vw: W, x0: railX + 0.84, x1: Vh / 2 - F - 0.14, z0: -W / 2 + F + 0.07, z1: W / 2 - F - 0.07, rc: new THREE.Vector3(railX, 0, 0), ax: new THREE.Vector3(0, 0, 1), sp: 0.98, rl: 5.1 };
+    const x1 = Vh / 2 - F - 0.14 - (top ? TOP_ROOM : 0);
+    return { kind, a, top: !!top, vh: Vh, vw: W, x0: railX + 0.84, x1, rcTop: new THREE.Vector3(Vh / 2 - 0.78, 0, 0), z0: -W / 2 + F + 0.07, z1: W / 2 - F - 0.07, rc: new THREE.Vector3(railX, 0, 0), ax: new THREE.Vector3(0, 0, 1), sp: 0.98, rl: 5.1 };
   }
   const tc = () => ({ x: (tray.x0 + tray.x1) / 2, z: (tray.z0 + tray.z1) / 2 });
-  const slotPos = j => tray.rc.clone().addScaledVector(tray.ax, (j - 2) * tray.sp).setY(HS + 0.08);
-  const onRail = v => tray.kind === 'wide' ? v.z > tray.z1 : v.x < tray.x0;
-  const unholdPos = i => tray.kind === 'wide' ? new THREE.Vector3((i - 2) * 1.4, HS + 0.02, tray.z1 - 0.8) : new THREE.Vector3(tray.x0 + 0.8, HS + 0.02, (i - 2) * 0.9);
+  // the far hold row (test): the CPU's or online opponent's held dice sit on their side of the tray
+  const wantTopRow = () => TOP_HOLD && !!state && (state.mode === 'bot' || online());
+  const theirSide = () => !!(tray && tray.top && state && (state.players[state.cur].bot || (online() && state.cur !== net.me)));
+  const slotPos = (j, top = theirSide()) => (top && tray.rcTop ? tray.rcTop : tray.rc).clone().addScaledVector(tray.ax, (j - 2) * tray.sp).setY(HS + 0.08);
+  const onRail = v => tray.kind === 'wide' ? v.z > tray.z1 : v.x < tray.x0 || (tray.top && v.x > tray.x1);
+  const unholdPos = i => tray.kind === 'wide' ? new THREE.Vector3((i - 2) * 1.4, HS + 0.02, tray.z1 - 0.8) : new THREE.Vector3(theirSide() ? tray.x1 - 0.8 : tray.x0 + 0.8, HS + 0.02, (i - 2) * 0.9);
   const restPos = i => tray.kind === 'wide' ? new THREE.Vector3((i - 2) * 1.5, HS, -0.3 + (i % 2) * 0.6) : new THREE.Vector3(tc().x + (i - 2) * 1.2, HS, ((i % 2) - 0.5) * 1.2);
   const byValue = (a, b) => state.dice[a].v - state.dice[b].v || a - b;
   const heldOrder = () => [0,1,2,3,4].filter(i => state.dice[i].held).sort(byValue);
@@ -1474,7 +1482,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       trim.position.set(t.rc.x + (wide ? 0 : side * (RW / 2 - 0.02)), 0.095, t.rc.z + (wide ? side * (RW / 2 - 0.02) : 0));
       trayGroup.add(trim);
     });
-    rings.forEach((r, j) => { const p = slotPos(j); r.position.set(p.x, 0, p.z); });
+    rings.forEach((r, j) => { const p = slotPos(j % 5, j >= 5); r.position.set(p.x, 0, p.z); r.visible = j < 5 || !!t.top; });
     trayLights = [];
     if (!wide && WOOD_LIGHTS) { // three brass lights set into the wood under the hold slots: lit for each throw left
       const glowTex = rings[0].userData.glow.material.map;
@@ -1511,7 +1519,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const agreeA = (a, b) => { a = a || b; b = b || a; return a ? Math.min(.62, Math.max(.3, Math.min(Math.sqrt(a * b), Math.min(a, b) / .85))) : ONLINE_A; };
   function fit() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    const key = w + 'x' + h + (online() ? ':online' + trayA() : '');
+    const key = w + 'x' + h + (online() ? ':online' + trayA() : '') + (wantTopRow() ? ':top' : '');
     if (!w || !h || key === lastFit) return; // nothing changed: don't touch the canvas
     lastFit = key;
     renderer.setSize(w, h, false);
@@ -1521,8 +1529,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     document.documentElement.classList.toggle('woodlights', WOOD_LIGHTS && portrait);
     // online, both phones build the same tray (trayA), so the other player's throw replays exactly as they saw it
     const ta0 = online() ? trayA() : a;
-    const want = portrait ? trayFor('tall', ta0) : trayFor('wide');
-    if (!tray || want.kind !== tray.kind || (portrait && Math.abs(tray.a - ta0) > (online() ? 1e-6 : 0.005))) {
+    const want = portrait ? trayFor('tall', ta0, wantTopRow()) : trayFor('wide');
+    if (!tray || want.kind !== tray.kind || want.top !== tray.top || (portrait && Math.abs(tray.a - ta0) > (online() ? 1e-6 : 0.005))) {
       if (rolling) trayPending = want;
       else { const first = !tray; buildTray(want); if (state) first ? placeAtRest() : keepDiceInside(); }
     }
@@ -2269,7 +2277,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (has3D) meshes.forEach((m, i) => {
       m.material.forEach(mt => mt.emissiveIntensity = hintIdx.includes(i) ? 0.45 : 0);
     });
-    if (has3D) { const n = heldOrder().length; rings.forEach((r, j) => { r.userData.edge.material.opacity = j < n ? 1 : 0.3; r.userData.glow.material.opacity = j < n ? 0.85 : 0; }); }
+    if (has3D) { const n = heldOrder().length, off = theirSide() ? 5 : 0; rings.forEach((r, j) => { const lit = j >= off && j < off + n; r.userData.edge.material.opacity = lit ? 1 : 0.3; r.userData.glow.material.opacity = lit ? 0.85 : 0; }); }
   }
   // keep the message on one line: shrink the text a little if it would run past the box
   function fitMsg(el) {
