@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216070000">
+<meta name="pips-build" content="20261216080000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -156,6 +156,10 @@ button { font: inherit; color: inherit; }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
+/* short scores sit further in from the edge; each extra digit moves the number's right edge out a little */
+.seat .who b { padding-right: 9px; }
+.seat .who b[data-d="2"] { padding-right: 5px; }
+.seat .who b[data-d="3"] { padding-right: 1px; }
 
 /* 3D stage */
 .stage {
@@ -2216,7 +2220,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
-      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span></span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span></span><b data-d="${String(tots[i]).length}">${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
@@ -2328,10 +2332,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     el.style.removeProperty('font-size'); el.style.removeProperty('white-space'); el.style.removeProperty('line-height');
     if (el.dataset.alt) { if (el.dataset.full == null) el.dataset.full = el.textContent; else el.textContent = el.dataset.full; }
     if (!el.clientWidth) return;
-    // slack (player cards): the text's own width, laid out unboxed for a moment, must leave 1.5px spare; iPhone can draw
+    // slack (player cards): the text's own width, laid out unboxed for a moment, must leave 4px spare; iPhone can draw
     // the last glyph a hair past where scrollWidth says it ends, so an exact fit there still clipped ("Sm. straight +0")
     const cw = el.clientWidth, own = () => { const d = el.style.display, m = el.style.maxWidth; el.style.display = 'inline-block'; el.style.maxWidth = 'none'; const w = el.getBoundingClientRect().width; el.style.display = d; el.style.maxWidth = m; return w; };
-    const over = () => el.scrollWidth > cw + 1 || (slack && own() > cw - 1.5), base = parseFloat(getComputedStyle(el).fontSize);
+    const over = () => el.scrollWidth > cw + 1 || (slack && own() > cw - 4), base = parseFloat(getComputedStyle(el).fontSize);
     const shrink = lo => { let f = base; while (over() && f > lo) { f -= .5; el.style.setProperty('font-size', f + 'px', 'important'); } };
     if (!over()) return;
     if (!el.dataset.altFirst) { shrink(base - 1.5); if (!over()) return; }
