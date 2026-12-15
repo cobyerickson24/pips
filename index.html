@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216090000">
+<meta name="pips-build" content="20261216093000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2375,16 +2375,21 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
   // player card beside it (they're in separate columns, so they only line up by chance otherwise)
   function alignTotal() {
-    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b');
+    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b'), nm = document.querySelector('#seatBottom .nm span');
     ga.forEach(el => el.style.removeProperty('top'));
     if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
     const base = el => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
-    const y0 = base(ga[1]), d = base(sb) - y0;
-    if (Math.abs(d) < .5 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
-    // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
-    ga.forEach(el => el.style.top = d.toFixed(1) + 'px');
-    const moved = base(ga[1]) - y0;
-    if (Math.abs(moved) > .1) ga.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
+    // the word Total lines up with the word You, and the totals with your score
+    const level = (els, target) => {
+      const y0 = base(els[0]), d = target - y0;
+      if (Math.abs(d) < .3 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
+      // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
+      els.forEach(el => el.style.top = d.toFixed(1) + 'px');
+      const moved = base(els[0]) - y0;
+      if (Math.abs(moved) > .1) els.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
+    };
+    level(ga.slice(1), base(sb));
+    if (nm) level([ga[0]], base(nm));
   }
   function fitSeats() {
     document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
