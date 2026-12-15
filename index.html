@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216160000">
+<meta name="pips-build" content="20261216163000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1482,11 +1482,33 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     trayMats.wood.map = tex; trayMats.wood.userData.kind = kind; trayMats.wood.needsUpdate = true;
   }
   let trayLightsLit = -1;
+  // one throws-left light, drawn once: a hole carved into the wood (shadowed on the far side from the key light, a lit
+  // lip on the near side) holding a thin brass bezel and a domed amber lens; unlit, the lens is dark smoky glass
+  let lightTex = null;
+  function trayLightTexture(on) {
+    const P = 256, c = P / 2, R = P * 0.26, cv = document.createElement('canvas'); cv.width = cv.height = P; const g = cv.getContext('2d');
+    const hex = h => [h >> 16, (h >> 8) & 255, h & 255], col = 0xf59a34;
+    const mix = (a, b, k) => 'rgb(' + hex(a).map((x, i) => Math.round(x + (hex(b)[i] - x) * k)).join(',') + ')';
+    const hr = R * 1.3; // the carved hole
+    g.save(); g.beginPath(); g.arc(c, c, hr, 0, 7); g.clip();
+    const fl = g.createRadialGradient(c + hr * .15, c + hr * .2, hr * .1, c, c, hr); fl.addColorStop(0, '#3a2414'); fl.addColorStop(1, '#170c05'); g.fillStyle = fl; g.fillRect(0, 0, P, P);
+    g.globalAlpha = .9; g.lineWidth = hr * .5; g.strokeStyle = '#0a0502'; g.beginPath(); g.arc(c + hr * .18, c + hr * .22, hr * 1.12, 0, 7); g.stroke(); g.restore();
+    g.lineWidth = Math.max(2, hr * .07); g.strokeStyle = 'rgba(255,226,180,.38)'; g.beginPath(); g.arc(c, c, hr, -0.2, Math.PI * .75); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(c, c, hr, Math.PI * .85, Math.PI * 1.75); g.stroke();
+    const br = g.createLinearGradient(c - R * 1.12, c - R * 1.12, c + R * 1.12, c + R * 1.12); br.addColorStop(0, '#f2d690'); br.addColorStop(.5, '#a87a2a'); br.addColorStop(1, '#4e340e');
+    g.strokeStyle = br; g.lineWidth = R * .2; g.beginPath(); g.arc(c, c, R * 1.02, 0, 7); g.stroke(); // brass bezel
+    const lens = on ? g.createRadialGradient(c - R * .1, c - R * .1, 0, c, c, R * .92) : g.createRadialGradient(c - R * .2, c - R * .2, R * .1, c, c, R * .92);
+    if (on) { lens.addColorStop(0, mix(col, 0xfff6e0, .4)); lens.addColorStop(.6, mix(col, col, 0)); lens.addColorStop(1, mix(col, 0, .4)); }
+    else { lens.addColorStop(0, mix(col, 0, .6)); lens.addColorStop(1, mix(col, 0, .88)); }
+    g.fillStyle = lens; g.beginPath(); g.arc(c, c, R * .92, 0, 7); g.fill();
+    g.fillStyle = `rgba(255,255,255,${on ? .32 : .22})`; g.beginPath(); g.ellipse(c - R * .3, c - R * .36, R * .28, R * .14, -.7, 0, 7); g.fill(); // the dome's highlight
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  }
   function setTrayLights() {
     if (!trayLights.length || !state) return;
     const n = state.over ? 0 : state.rollsLeft;
     trayLights.forEach((g, k) => { const on = k < n, u = g.userData;
-      u.dot.material.color.copy(srgb(on ? 0xf4ab4a : 0x2a190d)); u.rim.material.color.copy(srgb(on ? 0xcc8530 : 0x8a6428)); u.glow.material.opacity = on ? 0.6 : 0; });
+      if (u.lamp.material.map !== lightTex[on ? 'on' : 'off']) { u.lamp.material.map = lightTex[on ? 'on' : 'off']; u.lamp.material.needsUpdate = true; } u.glow.material.opacity = on ? 0.4 : 0; });
     if (n !== trayLightsLit) { trayLightsLit = n; if (renderer) renderer.render(scene, camera); }
   }
   function buildTray(t) {
@@ -1534,13 +1556,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     trayLights = [];
     if (!wide && WOOD_LIGHTS) { // three lights set into the wood under the hold slots, halfway between the slots and the bottom edge: lit for each throw left
       const glowTex = rings[0].userData.glow.material.map;
+      if (!lightTex) lightTex = { on: trayLightTexture(true), off: trayLightTexture(false) };
       for (let k = 0; k < 3; k++) {
         const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.086, (k - 1) * 0.62);
-        const rim = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 32), new THREE.MeshBasicMaterial({ color: srgb(0x8a6428) }));
-        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: srgb(0x2a190d) }));
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xffa03c), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-        [rim, dot, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
-        g.userData = { dot, rim, glow }; trayGroup.add(g); trayLights.push(g);
+        const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        [lamp, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
+        g.userData = { lamp, glow }; trayGroup.add(g); trayLights.push(g);
       }
       setTrayLights();
     }
