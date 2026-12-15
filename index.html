@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216103000">
+<meta name="pips-build" content="20261216110000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2388,15 +2388,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const moved = base(els[0]) - y0;
       if (Math.abs(moved) > .1) els.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
     };
-    // the Total sits halfway between the gold line above it and the card's bottom edge: the player cards grow a little
-    // (up to 30px) so your score's line lands there, and the totals then line up with it
-    const whos = [...document.querySelectorAll('.seat .who')], card = document.querySelector('.card');
-    whos.forEach(w => w.style.removeProperty('min-height'));
-    const me = sb.closest('.who'), rb = me.getBoundingClientRect(), mid = (ga[1].closest('tr').getBoundingClientRect().top + card.getBoundingClientRect().bottom) / 2;
-    const grow = 2 * (rb.bottom - mid) - rb.height;
-    if (grow > .5 && grow < 30 && Math.abs(rb.bottom - card.getBoundingClientRect().bottom) < 4) {
-      const z = rb.height / (me.offsetHeight || rb.height) || 1; // text-size zoom
-      whos.forEach(w => w.style.minHeight = ((rb.height + grow) / z).toFixed(1) + 'px');
+    // the Total row is sized so its gold line meets the top of your player card beside it; the Total then sits halfway
+    // between that line and the card's bottom edge, and the totals line up with your score. The table spreads part of
+    // any change over its other rows, so the height is found by halving the range a few times (a taller row moves the
+    // line up)
+    const tr = ga[1].closest('tr'), tds = [...tr.children], me = sb.closest('.who');
+    tds.forEach(td => td.style.removeProperty('height'));
+    const want = me.getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
+    const d0 = want - tr.getBoundingClientRect().top;
+    if (Math.abs(d0) > .3 && Math.abs(d0) < 60) {
+      const h0 = parseFloat(getComputedStyle(tds[0]).height) || 40;
+      let lo = 16, hi = h0 + 60;
+      for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; }
+      set((lo + hi) / 2);
     }
     level(ga.slice(1), base(sb));
     if (nm) level([ga[0]], base(nm));
