@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216023000">
+<meta name="pips-build" content="20261216030000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -154,9 +154,7 @@ button { font: inherit; color: inherit; }
 .seat .av.opp { color: #7fb2e5; } /* an online opponent: same figure, cool blue */
 @media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } .seat .av svg { width: 20px; height: 20px; } }
 .seat .nm { flex: 1; min-width: 0; }
-.seat .nm span { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.seat .nm small { display: block; font-family: var(--body); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 11px; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.seat .nm small.none { color: var(--muted); font-weight: 600; }
+.seat .nm span { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 
 /* 3D stage */
@@ -285,6 +283,7 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
 td.v { text-align: center !important; font-family: var(--mono); font-size: 15px; font-weight: 700; }
 td.v.cur { background: rgba(220,171,85,.035); }
 td.v .zero { color: var(--zero); opacity: .95; }
+td.v.lastbox > span { display: inline !important; padding: 2px 6px; border-radius: 6px; background: rgba(220,171,85,.15); box-shadow: inset 0 0 0 1px rgba(220,171,85,.42); animation: none; } /* inline: the tint never changes the row's height */
 td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
@@ -1883,7 +1882,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (L.joker && L.bonus) p.fiveBonus += 100;
     state.last = { p: state.cur, id };
     const cat = CATS.find(c => c.id === id), label = cat.s || cat.label; // short names (Sm. straight) so they fit
-    p.lastNote = `+${p.scores[id]} ${label}`; p.lastPts = p.scores[id]; p.lastCat = label;
+    p.lastNote = `+${p.scores[id]} ${label}`; p.lastPts = p.scores[id]; p.lastCat = label; p.lastId = id;
     state.note = p.bot ? `CPU: ${p.scores[id]} in ${label}` : online() ? { p: state.cur, s: p.scores[id], label } : '';
     chime(false); if (!p.bot && !fromBot) buzz('score');
     state.dice.forEach((d, i) => {
@@ -2190,7 +2189,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
-      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${pl.lastCat ? `<small data-alt="+${pl.lastPts}">${pl.lastCat} +${pl.lastPts}</small>` : pl.lastNote ? `<small>${pl.lastNote}</small>` : '<small class="none" data-alt="No score" data-alt-first="1">No score yet</small>'}</span><b>${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span></span><b>${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
@@ -2249,7 +2248,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const cls = 'v' + (isCur ? ' cur' : '');
       if (val !== null) {
         const fresh = state.last && state.last.p === i && state.last.id === id;
-        return `<td class="${cls}"><span class="${fresh ? 'fresh' : ''} ${val === 0 ? 'zero' : ''}">${val}</span></td>`;
+        // each player's latest box keeps a soft gold tint until they score again (it used to be told on their card)
+        const recent = id === (pl.lastId || (pl.lastCat && (CATS.find(c => (c.s || c.label) === pl.lastCat) || {}).id));
+        return `<td class="${cls}${recent ? ' lastbox' : ''}"><span class="${fresh ? 'fresh' : ''} ${val === 0 ? 'zero' : ''}">${val}</span></td>`;
       }
       if (isCur && L) {
         if (id in L.scores) { const s = L.scores[id]; return `<td class="${cls}"><button class="pot ${s === 0 ? 'z' : ''}" ${locked() ? 'disabled' : ''} data-cat="${id}" aria-label="Score ${s} in ${CATS.find(c => c.id === id).label}">${s}</button></td>`; }
@@ -2335,7 +2336,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
   function fitSeats() {
-    document.querySelectorAll('.seat .nm span, .seat .nm small').forEach(el => fitLine(el, 8.5, true));
+    document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
   }
   addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); fitSheet(); });
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitSeats(); fitSheet(); });
