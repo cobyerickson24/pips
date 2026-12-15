@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216143000">
+<meta name="pips-build" content="20261216150000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -393,7 +393,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .dgUrl { margin: 18px 0 0; font-family: var(--mono); font-size: 14px; color: var(--brass); word-break: break-all; }
 .set { margin: 0 0 18px; }
 .panel .setLinks { margin: 0 0 -6px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--muted, #8794a5); }
-.panel .setBuild { margin: 10px 0 -8px; text-align: center; font-size: 11px; color: var(--muted, #8794a5); opacity: .7; font-variant-numeric: tabular-nums; }
+.panel .setBuild { cursor: pointer; margin: 10px 0 -8px; text-align: center; font-size: 11px; color: var(--muted, #8794a5); opacity: .7; font-variant-numeric: tabular-nums; }
 .setLinks a { color: inherit; text-decoration: underline; text-underline-offset: 2px; padding: 6px 2px; }
 .set > label, .set > .set-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .set-h b { font-family: var(--body); letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--text); font-weight: 600; }
@@ -3217,29 +3217,38 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // back to the front, ask the server for the newest build (skipping any saved copy) and reload if it's newer.
   // The game in progress is saved on the device, so a reload picks up where you left off.
   const BUILD = (document.querySelector('meta[name="pips-build"]') || {}).content || '';
-  async function checkForUpdate() {
+  // Settings shows which version this is and what the last update check found, e.g. "Version 12/16 11:30 · up to
+  // date (9:55)"; tapping it checks again right away
+  const verName = b => { const m = String(b).match(/^\d{4}(\d\d)(\d\d)(\d\d)(\d\d)/); return m ? `${+m[1]}/${+m[2]} ${m[3]}:${m[4]}` : b; };
+  const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  let updNote = '';
+  const showVer = () => { try { $('setBuild').textContent = 'Version ' + verName(BUILD) + (updNote ? ' \u00b7 ' + updNote : ''); } catch (e) {} };
+  async function checkForUpdate(manual) {
     if (APP || !/^https?:$/.test(location.protocol) || !BUILD || BUILD === 'dev') return; // the app updates through the App Store
-    if (rolling || (online() && net.connected)) return; // never interrupt a throw or an online game
+    if (rolling || (online() && net.connected)) { if (manual === true) { updNote = 'try again after this throw'; showVer(); } return; } // never interrupt a throw or an online game
     try {
       const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
+      if (!r.ok) { updNote = `check failed (${r.status}, ${clock()})`; showVer(); return; }
       const m = (await r.text()).match(/name="pips-build" content="([^"]+)"/);
-      if (!m || m[1] === BUILD) return;
+      if (!m) { updNote = `check failed (no version, ${clock()})`; showVer(); return; }
+      if (m[1] === BUILD || m[1] < BUILD) { updNote = `up to date (${clock()})`; showVer(); return; }
       // a reload can still be handed the old copy for a few minutes after an update (GitHub's servers catch up one by
-      // one), so allow a few tries per new build, 20s apart, each at an address no server has saved yet. (A once-per-
-      // session guard used to give up after one stale reload, and the Home Screen app keeps its session for days.)
+      // one), so allow a few tries per new build, 20s apart, each at an address no server has saved yet; a tap on the
+      // version line always tries
       try { const g = JSON.parse(localStorage.getItem('quint-upd') || 'null');
-        if (g && g.b === m[1] && (g.n >= 3 || Date.now() - g.t < 20000)) return;
+        if (manual !== true && g && g.b === m[1] && (g.n >= 3 || Date.now() - g.t < 20000)) { updNote = `${verName(m[1])} is out, reload didn't take (tap to retry)`; showVer(); return; }
         localStorage.setItem('quint-upd', JSON.stringify({ b: m[1], n: g && g.b === m[1] ? g.n + 1 : 1, t: Date.now() })); } catch (e) {}
-      saveGame();
+      updNote = 'updating to ' + verName(m[1]) + '\u2026'; showVer();
+      if (state) saveGame();
       const u = new URL(location.href); u.searchParams.set('v', m[1] + '.' + Date.now().toString(36)); u.searchParams.delete('check');
       location.replace(u.toString());
-    } catch (e) {}
+    } catch (e) { updNote = `check failed (${(e && e.name) || 'error'}, ${clock()})`; showVer(); }
   }
-  // Settings shows which version this is, e.g. "Version 12/16 11:30", so it's easy to tell whether an update arrived
-  try { const b = BUILD.match(/^\d{4}(\d\d)(\d\d)(\d\d)(\d\d)/); if (b) $('setBuild').textContent = `Version ${+b[1]}/${+b[2]} ${b[3]}:${b[4]}`; } catch (e) {}
+  showVer();
+  try { $('setBuild').addEventListener('click', () => { updNote = 'checking\u2026'; showVer(); checkForUpdate(true); }); } catch (e) {}
   setTimeout(checkForUpdate, 0);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); }); // iOS can bring the page back from memory without reloading
   // The service worker (sw.js) fetches the newest page first every time the app opens, so the phone
   // never starts from an old saved copy; it falls back to the saved copy only when offline.
   if (!APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
