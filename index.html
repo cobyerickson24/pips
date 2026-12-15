@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216203000">
+<meta name="pips-build" content="20261216210000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -102,7 +102,7 @@ button { font: inherit; color: inherit; }
   html.short-view body { padding-bottom: 0; }
   html.short-view .app { padding-bottom: 6px; }
   .stage { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-  .layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); /* scorecard a bit narrower: more room for the tray */ grid-template-rows: minmax(0, 1fr); gap: 10px; margin-top: 14px; align-items: stretch; }
+  .layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(150px, .82fr); /* scorecard a bit narrower: more room for the tray */ grid-template-rows: minmax(0, 1fr); gap: 10px; margin-top: 12px; align-items: stretch; }
   .table { position: static; display: flex; flex-direction: column; min-height: 0; }
   .card { min-height: 0; overflow: auto; overscroll-behavior: contain; border-radius: 14px; padding: 0 2px 6px; -webkit-overflow-scrolling: touch; }
   /* header uses the same two columns as the tray and scorecard, so the buttons span the scorecard exactly */
@@ -115,7 +115,7 @@ button { font: inherit; color: inherit; }
   .tools .menuWrap { min-width: 0; }
   .stat { display: none; }
   .ghost { padding: 6px 9px; font-size: 11.5px; }
-  .tools .ghost { display: inline-flex; align-items: center; min-height: 40px; width: 100%; min-width: 0; justify-content: center; padding: 0 6px; font-size: 13.5px; border-radius: 11px; white-space: nowrap; } /* header buttons: a comfier tap target */
+  .tools .ghost { display: inline-flex; align-items: center; min-height: 36px; width: 100%; min-width: 0; justify-content: center; padding: 0 6px; font-size: 13.5px; border-radius: 11px; white-space: nowrap; } /* header buttons: a comfier tap target */
   .turn { margin-bottom: 6px; gap: 2px 8px; }
   .turn h2 { font-size: 12.5px; }
   .round { font-size: 10.5px; }
@@ -422,7 +422,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 }
 @media (max-width: 390px) {
   .tools { gap: 5px; }
-  .tools .ghost { min-height: 38px; padding: 0 4px; font-size: 12.5px; }
+  .tools .ghost { min-height: 35px; padding: 0 4px; font-size: 12.5px; }
   .menuBtn { gap: 5px; }
   .brand h1 { font-size: 21px; }
 }
@@ -595,11 +595,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     </section>
   </main>
   <script>
-    // test layout (?wide=1 on, ?wide=0 off, remembered): on phones the Throw button becomes a full-width bar under
-    // both the tray and the scorecard
+    // phones: the Throw button is a full-width bar under both the tray and the scorecard
     (() => { try {
-      const f = new URLSearchParams(location.search).get('wide'); if (f !== null) localStorage.setItem('quint-wide', f);
-      if (localStorage.getItem('quint-wide') !== '1') return;
       const ctl = document.querySelector('.table .controls'), table = ctl.parentNode, msg = document.getElementById('msg'), lay = document.querySelector('main.layout'), mq = matchMedia('(max-width: 880px) and (min-height: 660px)'); // shorter screens (iPhone SE in Safari) keep the button beside the tray: the scorecard has no rows to spare
       const place = () => { const on = mq.matches; document.documentElement.classList.toggle('wide', on); if (on) lay.appendChild(ctl); else table.insertBefore(ctl, msg); };
       place(); mq.addEventListener('change', () => { place(); dispatchEvent(new Event('resize')); });
@@ -816,7 +813,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const WOOD_LIGHTS = true;
   // phone tray: the CPU or online opponent has their own hold row at the far end, the side they throw from
   const TOP_HOLD = true;
-  try { ['quint-throw', 'quint-lights', 'quint-holders', 'quint-dicefx', 'quint-flip'].forEach(k => localStorage.removeItem(k)); } catch (e) {} // old test-link switches
+  try { ['quint-throw', 'quint-lights', 'quint-holders', 'quint-dicefx', 'quint-flip', 'quint-wide'].forEach(k => localStorage.removeItem(k)); } catch (e) {} // old test-link switches
   const TOP_ROOM = 1.3; // wood taken from the far end of the felt for that row
   const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
@@ -2443,7 +2440,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
   // player card beside it (they're in separate columns, so they only line up by chance otherwise)
-  function alignTotalCard() { // test layout (?wide=1): the Total row lines up with your card instead
+  function alignTotalCard() { // full-width Throw bar: the Total row lines up with your card
     const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b'), nm = document.querySelector('#seatBottom .nm span');
     ga.forEach(el => el.style.removeProperty('top'));
     if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
@@ -2482,7 +2479,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     level(ga.slice(1), mid(sb), mid);
     if (nm) level([ga[0]], base(nm));
   }
-  function alignTotal() {
+  function alignTotal() { // short phones, Throw beside the tray: the Total row lines up with the button
     if (document.documentElement.classList.contains('wide')) return alignTotalCard();
     const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], act = document.querySelector('.controls .act');
     ga.forEach(el => el.style.removeProperty('top'));
