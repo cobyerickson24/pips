@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216050000">
+<meta name="pips-build" content="20261216060000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -781,6 +781,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // phone tray: the CPU or online opponent has their own hold row at the far end, the side they throw from
   const TOP_HOLD = true;
   try { ['quint-throw', 'quint-lights', 'quint-holders'].forEach(k => localStorage.removeItem(k)); } catch (e) {} // old test-link switches
+  // test link: ?dice=real gives the dice a clear-coat gloss, soft room reflections, crisper corners and drilled pips; ?dice=normal goes back
+  const DICE_REAL = (() => { try { const q = new URLSearchParams(location.search).get('dice');
+    if (q === 'real') localStorage.setItem('quint-dicefx', '1'); else if (q === 'normal') localStorage.removeItem('quint-dicefx');
+    return localStorage.getItem('quint-dicefx') === '1'; } catch (e) { return false; } })();
   const TOP_ROOM = 1.3; // wood taken from the far end of the felt for that row
   const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
@@ -1110,6 +1114,27 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     return t;
   }
+  // drilled pips: a bump map darkest at each pip's center, so the pip reads as a shallow hollow
+  function pipBump(n) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    PIPS[n].forEach(k => { const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64, r = (n === 1 ? 36 : 22) * 1.05;
+      const rg = g.createRadialGradient(x, y, r * .2, x, y, r); rg.addColorStop(0, '#000'); rg.addColorStop(.8, '#222'); rg.addColorStop(1, '#fff');
+      g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+    return new THREE.CanvasTexture(c);
+  }
+  // a soft, dim room for the dice gloss to reflect: a warm overhead panel, a lamp-lit wall and a dark floor
+  function diceEnv() {
+    const es = new THREE.Scene(); es.background = new THREE.Color(0x1a1d24);
+    const panel = (w, h, col, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.x = rx; es.add(m); };
+    panel(8, 4, 0xfff1dc, -2, 9, 3, Math.PI / 2); panel(4, 3, 0x8a7656, 6, 4, -4, 0); panel(20, 20, 0x2a2418, 0, -1, 0, Math.PI / 2);
+    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, 0.04).texture; pm.dispose(); return t;
+  }
+  function diceMaterial(map, n, env, bumps) {
+    if (!DICE_REAL) return new THREE.MeshStandardMaterial({ map, roughness: diceRough(), metalness: 0, emissive: 0xdcab55, emissiveIntensity: 0 });
+    return new THREE.MeshPhysicalMaterial({ map, roughness: diceRough(), metalness: 0, clearcoat: 1, clearcoatRoughness: .12, envMap: env, envMapIntensity: .55,
+      bumpMap: bumps[n], bumpScale: .035, emissive: 0xdcab55, emissiveIntensity: 0 });
+  }
   function roundedBox(s, r, seg) {
     const geo = new THREE.BoxGeometry(s, s, s, seg, seg, seg);
     const p = geo.attributes.position, nm = geo.attributes.normal, h = s / 2 - r;
@@ -1228,10 +1253,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     buildTray(trayFor('wide'));
     plane(wallPM, [0, 9, 0], [1, 0, 0], Math.PI / 2);
 
-    const geo = roundedBox(DS, 0.1, 6);
+    const geo = roundedBox(DS, DICE_REAL ? 0.06 : 0.1, 6);
     const tex = {}; [1,2,3,4,5,6].forEach(n => tex[n] = faceTexture(n));
+    const env = DICE_REAL ? diceEnv() : null, bumps = {}; if (DICE_REAL) [1,2,3,4,5,6].forEach(n => bumps[n] = pipBump(n));
     for (let i = 0; i < 5; i++) {
-      const mats = FACE_VALS.map(n => new THREE.MeshStandardMaterial({ map: tex[n], roughness: diceRough(), metalness: 0, emissive: 0xdcab55, emissiveIntensity: 0 }));
+      const mats = FACE_VALS.map(n => diceMaterial(tex[n], n, env, bumps));
       const m = new THREE.Mesh(geo, mats);
       m.castShadow = true; m.userData.i = i; scene.add(m); meshes.push(m);
       const b = new CANNON.Body({ mass: 1, material: diceMat, shape: new CANNON.Box(new CANNON.Vec3(HS, HS, HS)) });
