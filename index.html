@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216003000">
+<meta name="pips-build" content="20261216010000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2207,8 +2207,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('lights').setAttribute('aria-label', state.rollsLeft + ' throws left');
 
     const rb = $('rollBtn');
-    rb.disabled = !state.over && (rolling || state.rollsLeft === 0 || locked());
-    rb.textContent = state.over ? 'Play again' : p.bot ? 'CPU\u2019s turn' : remoteTurn() ? (net.connected ? 'Their turn' : 'Waiting\u2026') : rolling ? 'Rolling\u2026' : state.rollsLeft === 0 ? 'Pick a box' : state.rolled ? 'Throw again' : 'Throw';
+    const allHeld = state.rolled && state.dice.every(d => d.held); // nothing left to throw: tap a held die to free it
+    rb.disabled = !state.over && (rolling || state.rollsLeft === 0 || allHeld || locked());
+    rb.textContent = state.over ? 'Play again' : p.bot ? 'CPU\u2019s turn' : remoteTurn() ? (net.connected ? 'Their turn' : 'Waiting\u2026') : rolling ? 'Rolling\u2026' : state.rollsLeft === 0 || allHeld ? 'Pick a box' : state.rolled ? 'Throw again' : 'Throw';
 
     const showVals = state.rolled && !rolling;
     $('readout').innerHTML = readoutOrder().map(i => [state.dice[i], i]).map(([d, i]) =>
@@ -2230,6 +2231,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (!state.rolled) m = state.round === 1 && state.cur === 0 && !multi ? 'Press Throw to start.' : 'Tap Throw to roll.';
     else if (L && L.joker) m = `<strong>Joker!</strong> ${L.bonus ? '+100. ' : ''}Pick a lit box.`;
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
+    else if (state.dice.every(d => d.held)) m = 'All five held. Pick a box, or tap a die to throw it again.';
     else m = `Tap to hold. <strong>${state.rollsLeft}</strong> ${state.rollsLeft === 1 ? 'throw' : 'throws'} left.`;
     const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}</span>`;
     const waitNet = online() && !net.connected && !state.over;
