@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216163000">
+<meta name="pips-build" content="20261216170000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1559,8 +1559,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (!lightTex) lightTex = { on: trayLightTexture(true), off: trayLightTexture(false) };
       for (let k = 0; k < 3; k++) {
         const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.086, (k - 1) * 0.62);
-        const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         [lamp, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
         g.userData = { lamp, glow }; trayGroup.add(g); trayLights.push(g);
       }
