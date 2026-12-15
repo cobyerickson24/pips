@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216193000">
+<meta name="pips-build" content="20261216200000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -442,6 +442,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   /* your card right under the tray, mirroring the CPU's above it; the Throw button at the bottom, under your thumb */
   #seatBottom { order: 4; margin-top: 8px; }
   .controls { order: 5; margin-top: 8px; }
+  html.wide .layout { grid-template-rows: minmax(0, 1fr) auto; row-gap: 8px; }
+  html.wide .layout > .controls { grid-column: 1 / -1; margin-top: 0; }
+  html.wide .layout > .controls .readout { display: none; }
+  html.wide .roll { font-size: 16px; padding: 13px 8px; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
   .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
@@ -590,6 +594,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <table class="sheet" id="sheet"></table>
     </section>
   </main>
+  <script>
+    // test layout (?wide=1 on, ?wide=0 off, remembered): on phones the Throw button becomes a full-width bar under
+    // both the tray and the scorecard
+    (() => { try {
+      const f = new URLSearchParams(location.search).get('wide'); if (f !== null) localStorage.setItem('quint-wide', f);
+      if (localStorage.getItem('quint-wide') !== '1') return;
+      const ctl = document.querySelector('.table .controls'), table = ctl.parentNode, msg = document.getElementById('msg'), lay = document.querySelector('main.layout'), mq = matchMedia('(max-width: 880px) and (min-height: 660px)'); // shorter screens (iPhone SE in Safari) keep the button beside the tray: the scorecard has no rows to spare
+      const place = () => { const on = mq.matches; document.documentElement.classList.toggle('wide', on); if (on) lay.appendChild(ctl); else table.insertBefore(ctl, msg); };
+      place(); mq.addEventListener('change', () => { place(); dispatchEvent(new Event('resize')); });
+    } catch (e) {} })();
+  </script>
 </div>
 
 <div class="veil" id="setup" hidden>
@@ -2423,7 +2438,47 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); alignTotal(); }
   // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
   // player card beside it (they're in separate columns, so they only line up by chance otherwise)
+  function alignTotalCard() { // test layout (?wide=1): the Total row lines up with your card instead
+    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b'), nm = document.querySelector('#seatBottom .nm span');
+    ga.forEach(el => el.style.removeProperty('top'));
+    if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
+    const base = el => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
+    // the word Total lines up with the word You, and the totals with your score
+    // digits: line up the middle of the digits, not their baseline. The totals use a taller, narrower font, so on a
+    // shared baseline their tops stood higher than your score's
+    const cv = document.createElement('canvas').getContext('2d');
+    const mid = el => { const cs = getComputedStyle(el); cv.font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+      const r = cv.measureText('0123456789').actualBoundingBoxAscent / 100;
+      const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:1em;vertical-align:baseline'; el.appendChild(m);
+      const q = m.getBoundingClientRect(); m.remove(); return q.bottom - r * q.height / 2; };
+    const level = (els, target, at = base) => {
+      const y0 = at(els[0]), d = target - y0;
+      if (Math.abs(d) < .3 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
+      // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
+      els.forEach(el => el.style.top = d.toFixed(1) + 'px');
+      const moved = at(els[0]) - y0;
+      if (Math.abs(moved) > .1) els.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
+    };
+    // the Total row is sized so its gold line meets the top of your player card beside it; the Total then sits halfway
+    // between that line and the card's bottom edge, and the totals line up with your score. The table spreads part of
+    // any change over its other rows, so the height is found by halving the range a few times (a taller row moves the
+    // line up)
+    const tr = ga[1].closest('tr'), tds = [...tr.children], me = sb.closest('.who');
+    tds.forEach(td => td.style.removeProperty('height'));
+    const flip = document.documentElement.classList.contains('flip'), want = (flip ? document.querySelector('.controls .act') : me).getBoundingClientRect().top, set = h => tds.forEach(td => td.style.setProperty('height', h.toFixed(1) + 'px', 'important'));
+    const d0 = want - tr.getBoundingClientRect().top;
+    if (Math.abs(d0) > .3 && Math.abs(d0) < 60) {
+      const h0 = parseFloat(getComputedStyle(tds[0]).height) || 40;
+      let lo = 16, hi = h0 + 60;
+      for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; }
+      set((lo + hi) / 2);
+    }
+    if (flip) return; // the totals sit centered in their row, beside the Throw button
+    level(ga.slice(1), mid(sb), mid);
+    if (nm) level([ga[0]], base(nm));
+  }
   function alignTotal() {
+    if (document.documentElement.classList.contains('wide')) return alignTotalCard();
     const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], act = document.querySelector('.controls .act');
     ga.forEach(el => el.style.removeProperty('top'));
     if (!ga[1] || !ga[1].offsetParent || !act || !act.offsetParent) return;
