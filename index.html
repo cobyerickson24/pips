@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217000000">
+<meta name="pips-build" content="20261217003000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -303,6 +303,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .sheet tr.sub td { height: 34px; color: var(--muted); font-size: 12.5px; }
 .sheet tr.sub td.v { font-size: 13px; color: var(--text); }
 .sheet tr.sub td:first-child { white-space: nowrap; overflow: hidden; }
+.sheet .pl { margin-left: .35em; } .sheet .pl i { font-style: normal; margin-right: .1em; } /* Bonus +35, Quint +100: a little air around the + */
 @media (max-width: 360px) { html[data-text="l"] .sheet .sec td.p { width: 33px !important; } .sheet .sec td, .sheet .sec td.p { padding-top: 2px !important; padding-bottom: 4px !important; } } /* smallest phone: Upper / You / CPU / Lower sit a little higher, clear of the gold line */ /* the smallest phone with large text: a little more room for the box names */ /* Subtotal / Bonus +35 / Quint +100 stay on one line (shrunk to fit in JS) */
 .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); margin: 4px auto 0; width: 40px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--brass); transition: width .5s; }
@@ -2380,10 +2381,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <tr class="sec first"><td>Upper<span>bonus at 63</span></td>${names}</tr>
       ${CATS.filter(c => c.n).map(row).join('')}
       <tr class="sub"><td>Subtotal</td>${T.map(t => `<td class="v">${t.upper}<span class="bar ${t.upper >= 63 ? 'done' : ''}"><i style="width:${Math.min(100, t.upper / 63 * 100)}%"></i></span></td>`).join('')}</tr>
-      <tr class="sub"><td>Bonus +35</td>${T.map(t => `<td class="v ${t.bonus ? 'got' : ''}">${t.bonus ? '+35' : '\u2014'}</td>`).join('')}</tr>
+      <tr class="sub"><td>Bonus<span class="pl"><i>+</i>35</span></td>${T.map(t => `<td class="v ${t.bonus ? 'got' : ''}">${t.bonus ? '+35' : '\u2014'}</td>`).join('')}</tr>
       <tr class="sec"><td colspan="${cols}">Lower</td></tr>
       ${CATS.filter(c => !c.n).map(row).join('')}
-      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Quint +100</td>${order.map(i => state.players[i]).map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
+      <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Quint<span class="pl"><i>+</i>100</span></td>${order.map(i => state.players[i]).map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
       <tr class="grand"><td><span class="ga">Total</span></td>${T.map(t => `<td class="v"><span class="ga">${t.total}</span></td>`).join('')}</tr>
     </tbody>`;
     fitSheet();
