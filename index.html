@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216200000">
+<meta name="pips-build" content="20261216203000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -470,7 +470,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   /* phone scorecard text sizes (these win over the general rules above) */
   .lab b { font-size: 12px; letter-spacing: -.01em; }
   #sheet td.v { font-size: 16px; }
-  #sheet .pot { height: 30px; font-size: 15px; border-radius: 7px; max-width: 36px; }
+  #sheet .pot { height: var(--poth, 30px); margin: -6px 0; font-size: 15px; border-radius: 7px; max-width: 36px; vertical-align: middle; } /* the negative margin keeps a score chip from making its row taller (the scorecard jumped each time they appeared); its height is sized to the row in fitSheet */
   #sheet tr.sub td:first-child { font-size: 11.5px; }
   #sheet tr.sub td.v { font-size: 13.5px; }
 }
@@ -2435,7 +2435,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const z = parseFloat(getComputedStyle(sh).zoom) || 1;
     sh.style.setProperty('zoom', Math.max(.8, z * card.clientHeight / card.scrollHeight * .995).toFixed(3), 'important');
   }
-  function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); alignTotal(); }
+  function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); alignTotal(); sizePots(); }
+  function sizePots() { // score chips: 30px, or a little under the row height where the rows are squeezed
+    const sh = $('sheet'), r = sh.querySelector('tr.cat'); if (!r || !r.offsetParent) return;
+    const z = parseFloat(getComputedStyle(sh).zoom) || 1, h = r.getBoundingClientRect().height / z;
+    sh.style.setProperty('--poth', Math.max(20, Math.min(30, h - 3)).toFixed(1) + 'px');
+  }
   // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
   // player card beside it (they're in separate columns, so they only line up by chance otherwise)
   function alignTotalCard() { // test layout (?wide=1): the Total row lines up with your card instead
