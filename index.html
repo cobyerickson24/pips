@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215180000">
+<meta name="pips-build" content="20261215190000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -206,6 +206,7 @@ button { font: inherit; color: inherit; }
 .lights { display: flex; gap: 7px; align-items: center; }
 .lights i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--brass-deep); transition: background .25s, box-shadow .25s; }
 .lights i.on { background: var(--brass); border-color: var(--brass); box-shadow: 0 0 10px rgba(220,171,85,.55); }
+html.woodlights .act .lights { display: none; } /* test: the lights are in the tray's wood instead */
 .roll {
   font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .04em;
   color: #1d1505; border: 0; border-radius: 14px; padding: 13px 28px; cursor: pointer; min-width: 150px;
@@ -777,6 +778,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (BACKUP_KEYS.includes(k)) backupSoon(); },
   };
+  // test link: ?lights=wood moves the throws-left lights from beside the Throw button into the wood under the hold
+  // slots (phone tray only; remembered on this device; ?lights=off goes back)
+  const WOOD_LIGHTS = (() => { try { const m = location.search.match(/[?&]lights=(wood|off)\b/); if (m) localStorage.setItem('quint-lights', m[1] === 'wood' ? 'wood' : ''); return localStorage.getItem('quint-lights') === 'wood'; } catch (e) { return false; } })();
+  const LIGHTS_ROOM = 0.5; // extra wood under the hold slots for the lights, in tray units (a die is 0.78)
   // In the iPhone app, settings, stats and best score are also copied to the app's native storage, which iOS never
   // clears on its own (it can, rarely, clear web storage when the phone is nearly full). If the web copy is ever
   // found empty while the backup has data, the backup is put back and the page reloads once.
@@ -1067,6 +1072,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const stage = $('stage');
   const has3D = !!(window.THREE && window.CANNON) && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
   const DS = 0.78, HS = DS / 2, GY = 1.9; // die size (world units), half size, release height
+  let trayLights = [];
   let trayGroup = null, wallBodies = [], trayPending = null, trayMats = null, feltSize = null, pocketMats = [];
   const FACE_VALS = [3, 4, 2, 5, 1, 6]; // BoxGeometry order: +x, -x, +y, -y, +z, -z
   let renderer, scene, camera, world, meshes = [], bodies = [], rings = [], raycaster, UP;
@@ -1380,7 +1386,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   function trayFor(kind, a) {
     if (kind === 'wide') return { kind, x0: -5, x1: 5, z0: -3.4, z1: 2.6, rc: new THREE.Vector3(0, 0, 3.95), ax: new THREE.Vector3(1, 0, 0), sp: 1.5, rl: 8.2 };
-    const W = 5.4, Vh = W / a, railX = -Vh / 2 + 0.8, F = 0.16; // F = frame thickness
+    const W = 5.4, Vh = W / a, railX = -Vh / 2 + 0.8 + (WOOD_LIGHTS ? LIGHTS_ROOM : 0), F = 0.16; // F = frame thickness
     return { kind, a, vh: Vh, vw: W, x0: railX + 0.84, x1: Vh / 2 - F - 0.14, z0: -W / 2 + F + 0.07, z1: W / 2 - F - 0.07, rc: new THREE.Vector3(railX, 0, 0), ax: new THREE.Vector3(0, 0, 1), sp: 0.98, rl: 5.1 };
   }
   const tc = () => ({ x: (tray.x0 + tray.x1) / 2, z: (tray.z0 + tray.z1) / 2 });
@@ -1418,6 +1424,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const tex = woodCache[kind] || (WOOD[kind].classic ? woodTexture(kind) : woodTexture(kind, await woodCanvas(kind, 1024, 512, 1, 1, 7, true)));
     if (settings.wood !== kind) return; // picked another while this one was drawing
     trayMats.wood.map = tex; trayMats.wood.userData.kind = kind; trayMats.wood.needsUpdate = true;
+  }
+  let trayLightsLit = -1;
+  function setTrayLights() {
+    if (!trayLights.length || !state) return;
+    const n = state.over ? 0 : state.rollsLeft;
+    trayLights.forEach((g, k) => { const on = k < n, u = g.userData;
+      u.dot.material.color.copy(srgb(on ? 0xf0c674 : 0x2a190d)); u.rim.material.color.copy(srgb(on ? 0xdcab55 : 0x8a6428)); u.glow.material.opacity = on ? 0.75 : 0; });
+    if (n !== trayLightsLit) { trayLightsLit = n; if (renderer) renderer.render(scene, camera); }
   }
   function buildTray(t) {
     tray = t;
@@ -1461,6 +1475,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       trayGroup.add(trim);
     });
     rings.forEach((r, j) => { const p = slotPos(j); r.position.set(p.x, 0, p.z); });
+    trayLights = [];
+    if (!wide && WOOD_LIGHTS) { // three brass lights set into the wood under the hold slots: lit for each throw left
+      const glowTex = rings[0].userData.glow.material.map;
+      for (let k = 0; k < 3; k++) {
+        const g = new THREE.Group(); g.position.set(-t.vh / 2 + 0.36, 0.0805, (k - 1) * 0.44);
+        const rim = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 32), new THREE.MeshBasicMaterial({ color: srgb(0x8a6428) }));
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: srgb(0x2a190d) }));
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        [rim, dot, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.0005; g.add(m); });
+        g.userData = { dot, rim, glow }; trayGroup.add(g); trayLights.push(g);
+      }
+      setTrayLights();
+    }
     const plane = (pos, axis, ang) => {
       const b = new CANNON.Body({ mass: 0, material: trayMats.wallPM, shape: new CANNON.Plane() });
       b.position.set(pos[0], pos[1], pos[2]);
@@ -1491,6 +1518,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const a = w / h;
     camera.aspect = a;
     portrait = a < 0.85;
+    document.documentElement.classList.toggle('woodlights', WOOD_LIGHTS && portrait);
     // online, both phones build the same tray (trayA), so the other player's throw replays exactly as they saw it
     const ta0 = online() ? trayA() : a;
     const want = portrait ? trayFor('tall', ta0) : trayFor('wide');
@@ -2166,6 +2194,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('best').textContent = best === null ? '\u2014' : best;
     syncSettings();
     [...$('lights').querySelectorAll('i')].forEach((el, k) => el.classList.toggle('on', k < state.rollsLeft));
+    setTrayLights();
     $('lights').setAttribute('aria-label', state.rollsLeft + ' throws left');
 
     const rb = $('rollBtn');
