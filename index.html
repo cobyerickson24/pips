@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216110000">
+<meta name="pips-build" content="20261216113000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -2380,12 +2380,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
     const base = el => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
     // the word Total lines up with the word You, and the totals with your score
-    const level = (els, target) => {
-      const y0 = base(els[0]), d = target - y0;
+    // digits: line up the middle of the digits, not their baseline. The totals use a taller, narrower font, so on a
+    // shared baseline their tops stood higher than your score's
+    const cv = document.createElement('canvas').getContext('2d');
+    const mid = el => { const cs = getComputedStyle(el); cv.font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+      const r = cv.measureText('0123456789').actualBoundingBoxAscent / 100;
+      const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:1em;vertical-align:baseline'; el.appendChild(m);
+      const q = m.getBoundingClientRect(); m.remove(); return q.bottom - r * q.height / 2; };
+    const level = (els, target, at = base) => {
+      const y0 = at(els[0]), d = target - y0;
       if (Math.abs(d) < .3 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
       // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
       els.forEach(el => el.style.top = d.toFixed(1) + 'px');
-      const moved = base(els[0]) - y0;
+      const moved = at(els[0]) - y0;
       if (Math.abs(moved) > .1) els.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
     };
     // the Total row is sized so its gold line meets the top of your player card beside it; the Total then sits halfway
@@ -2402,7 +2409,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; }
       set((lo + hi) / 2);
     }
-    level(ga.slice(1), base(sb));
+    level(ga.slice(1), mid(sb), mid);
     if (nm) level([ga[0]], base(nm));
   }
   function fitSeats() {
