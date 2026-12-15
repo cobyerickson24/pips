@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216080000">
+<meta name="pips-build" content="20261216090000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -287,6 +287,7 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
 td.v { text-align: center !important; font-family: var(--mono); font-size: 15px; font-weight: 700; }
 td.v.cur { background: rgba(220,171,85,.035); }
 td.v .zero { color: var(--zero); opacity: .95; }
+.sheet tr.grand .ga { position: relative; }
 td.v.lastbox > span, td.v.lastbox > span.zero { color: var(--brass); } /* each player's latest score reads in gold */
 td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -444,7 +445,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px -6px rgba(220,171,85,.6), 0 1px 0 #6e4f1c; }
   .lights i { width: 9px; height: 9px; }
   .lights { flex-direction: column-reverse; gap: 5px; } /* stacked beside the Throw button, giving it the width; they empty from the top, so the last throw is the bottom dot */
-  .card { display: flex; padding: 0 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge */
+  .card { display: flex; padding: 6px 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge; top gap lets the header breathe */
   /* Section dividers: every cell draws its piece the same way (no table border), so Safari renders one even line */
   .sheet .sec td { position: relative; border-bottom-color: transparent; }
   .sheet .sec td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(220,171,85,.38); pointer-events: none; z-index: 1; }
@@ -2219,7 +2220,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const seat = i => {
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
-      const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'Your turn' : name + '\u2019s turn'; // the gold outline and the message box already say they're throwing
+      const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'You' : name + '\u2019s turn'; // "You" all game: the gold outline already says it's your turn, and the label never changes size or flips at 100
       return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span></span><b data-d="${String(tots[i]).length}">${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
@@ -2308,7 +2309,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <tr class="sec"><td colspan="${cols}">Lower</td></tr>
       ${CATS.filter(c => !c.n).map(row).join('')}
       <tr class="sub"><td${state.players.length <= 2 ? ' style="white-space:nowrap"' : ''}>Quint +100</td>${order.map(i => state.players[i]).map(pl => `<td class="v ${pl.fiveBonus ? 'got' : ''}">${pl.fiveBonus ? '+' + pl.fiveBonus : '\u2014'}</td>`).join('')}</tr>
-      <tr class="grand"><td>Total</td>${T.map(t => `<td class="v">${t.total}</td>`).join('')}</tr>
+      <tr class="grand"><td><span class="ga">Total</span></td>${T.map(t => `<td class="v"><span class="ga">${t.total}</span></td>`).join('')}</tr>
     </tbody>`;
     fitSheet();
   }
@@ -2370,7 +2371,21 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const z = parseFloat(getComputedStyle(sh).zoom) || 1;
     sh.style.setProperty('zoom', Math.max(.8, z * card.clientHeight / card.scrollHeight * .995).toFixed(3), 'important');
   }
-  function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
+  function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); alignTotal(); }
+  // phones: the scorecard's Total row is nudged up or down so its numbers sit on the same line as your score in the
+  // player card beside it (they're in separate columns, so they only line up by chance otherwise)
+  function alignTotal() {
+    const ga = [...document.querySelectorAll('#sheet tr.grand .ga')], sb = document.querySelector('#seatBottom .who b');
+    ga.forEach(el => el.style.removeProperty('top'));
+    if (!ga.length || !sb || !sb.offsetParent || !ga[1] || !ga[1].offsetParent) return;
+    const base = el => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return y; };
+    const y0 = base(ga[1]), d = base(sb) - y0;
+    if (Math.abs(d) < .5 || Math.abs(d) > 22) return; // already level, or the two aren't side by side
+    // set it once, see how far it actually moved (text-size zoom scales the offset), then correct
+    ga.forEach(el => el.style.top = d.toFixed(1) + 'px');
+    const moved = base(ga[1]) - y0;
+    if (Math.abs(moved) > .1) ga.forEach(el => el.style.top = (d * d / moved).toFixed(1) + 'px');
+  }
   function fitSeats() {
     document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
   }
