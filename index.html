@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261216130000">
+<meta name="pips-build" content="20261216133000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -3291,7 +3291,23 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   if (APP && Capacitor.Plugins.App) { try { Capacitor.Plugins.App.addListener('appUrlOpen', e => e && e.url && openJoinLink(e.url)); } catch (e) {} }
   window.claude?.hot?.snapshot?.(() => ({ state }));
   const hot = window.claude?.hot;
-  hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+  let booted = false;
+  const startBoot = () => { if (booted) return; booted = true; hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); };
+  // Opening to the home screen: roll the home dice in first, and build the game table (about a second of work that
+  // stalls the page) once that first throw has landed, while the dice rest. A tap before then builds it straight away,
+  // ahead of whatever the tap does.
+  const heroFirst = !hot?.ready && has3D && !home.hidden && !new URLSearchParams(location.search).get('join') && !savedOnline();
+  if (heroFirst) {
+    try {
+      if (!FACE_N.length) FACE_N = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a => new THREE.Vector3(a[0], a[1], a[2]));
+      document.body.classList.add('at-home'); homeDieStart();
+    } catch (e) {}
+  }
+  if (heroFirst && homeDie.play && !homeDie.failed) {
+    const now = () => { removeEventListener('click', now, true); removeEventListener('keydown', now, true); startBoot(); };
+    addEventListener('click', now, true); addEventListener('keydown', now, true);
+    setTimeout(now, reduce ? 0 : homeDie.play.frames.length * 1000 / 60 + 80);
+  } else startBoot();
 })();
 </script>
 </body>
