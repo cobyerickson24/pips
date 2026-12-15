@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261215233000">
+<meta name="pips-build" content="20261216000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -1487,11 +1487,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (!wide && WOOD_LIGHTS) { // three lights set into the wood under the hold slots, halfway between the slots and the bottom edge: lit for each throw left
       const glowTex = rings[0].userData.glow.material.map;
       for (let k = 0; k < 3; k++) {
-        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.0805, (k - 1) * 0.62);
+        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.086, (k - 1) * 0.62);
         const rim = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.13, 32), new THREE.MeshBasicMaterial({ color: srgb(0x8a6428) }));
         const dot = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: srgb(0x2a190d) }));
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xffa03c), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-        [rim, dot, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.0005; g.add(m); });
+        [rim, dot, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
         g.userData = { dot, rim, glow }; trayGroup.add(g); trayLights.push(g);
       }
       setTrayLights();
@@ -2288,11 +2288,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     while (sp.scrollWidth > sp.clientWidth + 1 && f > 8.5) { f -= .5; sp.style.fontSize = f + 'px'; }
   }
   // never cut a line off with "…": first a touch smaller, then a shorter wording (data-alt), then smaller still
-  function fitLine(el, min) {
+  function fitLine(el, min, slack) {
     el.style.removeProperty('font-size'); el.style.removeProperty('white-space'); el.style.removeProperty('line-height');
     if (el.dataset.alt) { if (el.dataset.full == null) el.dataset.full = el.textContent; else el.textContent = el.dataset.full; }
     if (!el.clientWidth) return;
-    const over = () => el.scrollWidth > el.clientWidth + 1, base = parseFloat(getComputedStyle(el).fontSize);
+    // slack (player cards): the text's own width, laid out unboxed for a moment, must leave 1.5px spare; iPhone can draw
+    // the last glyph a hair past where scrollWidth says it ends, so an exact fit there still clipped ("Sm. straight +0")
+    const cw = el.clientWidth, own = () => { const d = el.style.display, m = el.style.maxWidth; el.style.display = 'inline-block'; el.style.maxWidth = 'none'; const w = el.getBoundingClientRect().width; el.style.display = d; el.style.maxWidth = m; return w; };
+    const over = () => el.scrollWidth > cw + 1 || (slack && own() > cw - 1.5), base = parseFloat(getComputedStyle(el).fontSize);
     const shrink = lo => { let f = base; while (over() && f > lo) { f -= .5; el.style.setProperty('font-size', f + 'px', 'important'); } };
     if (!over()) return;
     if (!el.dataset.altFirst) { shrink(base - 1.5); if (!over()) return; }
@@ -2329,9 +2332,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
   function fitSheet() { fitSheetHeight(); fitGroup('.lab b', 8, true); fitGroup('.sheet tr.sub td:first-child', 8); }
   function fitSeats() {
-    document.querySelectorAll('.seat .nm span, .seat .nm small').forEach(el => fitLine(el, 8.5));
+    document.querySelectorAll('.seat .nm span, .seat .nm small').forEach(el => fitLine(el, 8.5, true));
   }
   addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); fitSheet(); });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitSeats(); fitSheet(); });
   function setHint(id) {
     hintIdx = id && state.rolled && !rolling ? contrib(id, vals()) : [];
     applyHints();
