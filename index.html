@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217003000">
+<meta name="pips-build" content="20261217010000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -421,11 +421,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 @media (max-width: 880px) { /* phones: bigger text gets a wider scorecard (the tray gives up the room) */
   html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
 }
-/* phones 390pt wide or more (every recent iPhone but the mini and SE): there's room for bigger text, so Normal is
-   what Large is on smaller phones, and Large goes a step further */
+/* phones 390pt wide or more (every recent iPhone but the mini and SE): there's room for bigger text */
 @media (min-width: 390px) and (max-width: 880px) {
-  html[data-text="m"] .sheet, html[data-text="m"] .seat { zoom: 1.12; }
-  html[data-text="m"] .layout, html[data-text="m"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.02fr); }
+  html[data-text="m"] .sheet, html[data-text="m"] .seat { zoom: 1.16; }
+  html[data-text="m"] .layout, html[data-text="m"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.07fr); }
   html[data-text="l"] .sheet, html[data-text="l"] .seat { zoom: 1.16; }
   html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.12fr); }
 }
@@ -701,12 +700,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       </div>
     </div>
     <div class="set">
-      <div class="set-h">Text size</div>
-      <div class="seg" id="textSeg" role="radiogroup" aria-label="Text size">
-        <button role="radio" data-v="m">Normal</button><button role="radio" data-v="l">Large</button>
-      </div>
-    </div>
-    <div class="set">
       <div class="set-h">CPU</div>
       <div class="seg" id="levelSeg" role="radiogroup" aria-label="CPU difficulty">
         <button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Intermediate</button><button role="radio" data-v="pro">Pro</button>
@@ -929,10 +922,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     camel:    { name: 'Camel',    base: '#4f4232', glow: '220,200,170', sw: ['#8e7048', '#6e5434'] },
   };
   if (!DICE[settings.dice]) settings.dice = 'ivory';
-  if (settings.text === 's') settings.text = 'm'; // "Small" was removed
-  if (!['m', 'l'].includes(settings.text)) settings.text = 'l'; // "Larger" was removed
-  // big phones used to start on Large; that size is now their Normal, so move them over once (keeps the same look)
-  if (!settings.tv2) { if (phoneW >= 390 && phoneW < 600 && settings.text === 'l') settings.text = 'm'; settings.tv2 = 1; saveSettings(); }
+  settings.text = 'm'; // one text size now (sized per screen in the CSS); the Normal / Large setting was removed
   if (settings.felt === 'plum') settings.felt = 'camel'; // Plum was replaced by Camel
   // wood for the tray (light/dark: early and late growth-ring colors; N: rings across a tile; cath: flat-sawn arches; ribbon: quartersawn sheen)
   const WOOD = {
@@ -2628,7 +2618,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('volume').value = Math.round(settings.volume * 100); $('volume').disabled = muted;
     $('volVal').textContent = muted ? 'Off' : Math.round(settings.volume * 100) + '%';
     const pick = (id, v) => [...$(id).children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
-    pick('textSeg', settings.text); pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
+    pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
   }
   // Menu button: opens the small list; any choice, a tap elsewhere or Escape closes it
   const menu = $('menu'), menuBtn = $('menuBtn');
@@ -2648,7 +2638,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (performance.now() - volTick > 120) { volTick = performance.now(); hitSound('die', .6); } // preview the new level
   });
   const onPick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { fn(b.dataset.v); saveSettings(); syncSettings(); } });
-  onPick('textSeg', v => { settings.text = v; document.documentElement.dataset.text = v; });
   onPick('levelSeg', v => { settings.level = v; });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
