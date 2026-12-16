@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217060000">
+<meta name="pips-build" content="20261217063000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -3261,9 +3261,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const prev = state, wasRolling = rolling;
     const wasOver = prev && prev.mode === 'online' && prev.over;
     const prevCur = prev ? prev.cur : -1;
-    // an older version on the other phone sends the game without the tray shape the two agreed: keep ours, or the
-    // tray would switch shape (and the board jump) every time one of its updates arrived
-    if (prev && prev.trayA && !s.trayA && s.mode === 'online' && s.id === prev.id) s.trayA = prev.trayA;
+    // the tray's shape is settled once per game: an update from another version that leaves it out (or has its own)
+    // must not change it, or the tray would rebuild and its bottom edge jump every time the other phone tapped or threw
+    if (prev && prev.trayA && s.mode === 'online' && s.id === prev.id) s.trayA = prev.trayA;
     state = s; rolling = !!isRolling; flying = false; hintIdx = [];
     gameId++; pipsAuto = false; settleWaiters = [];
     if (renderer) {
