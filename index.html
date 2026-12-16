@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217010000">
+<meta name="pips-build" content="20261217013000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -661,13 +661,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 <div class="veil" id="invite" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
     <h3 id="inviteTitle">Play a friend online</h3>
-    <p id="inviteText">Send this link to your opponent. The game starts as soon as they open it on their phone.</p>
+    <p id="inviteText">Send an invite by Messages (or anything else). The game starts as soon as your opponent opens the link.</p>
     <div class="code" id="inviteCode" hidden aria-label="Game code"></div>
     <div class="invlink" id="inviteBox" hidden><input id="inviteLink" readonly aria-label="Invite link"><button class="ghost" id="inviteCopy" type="button">Copy</button></div>
     <p class="invstatus" id="inviteStatus">Setting up a game room&#x2026;</p>
     <div class="row">
       <button class="ghost" id="inviteCancel">Cancel</button>
-      <button class="roll" id="inviteShare" hidden>Share link</button>
+      <button class="roll" id="inviteShare" hidden>Send invite</button>
     </div>
   </div>
 </div>
@@ -1575,7 +1575,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const glowTex = rings[0].userData.glow.material.map;
       if (!lightTex) lightTex = { on: trayLightTexture(true), off: trayLightTexture(false) };
       for (let k = 0; k < 3; k++) {
-        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2, 0.086, (k - 1) * 0.62);
+        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2 + 0.05, 0.086, (k - 1) * 0.62);
         const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         [lamp, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
@@ -2888,8 +2888,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     } else { el.select(); inviteStatus('Press and hold the link above to copy it.'); }
   });
   $('inviteShare').addEventListener('click', async () => {
-    const url = $('inviteLink').value;
-    try { if (navigator.share) { await navigator.share({ title: 'Play Quint with me', text: 'Join my Quint dice game:', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const url = $('inviteLink').value, msg = { title: 'Play Quint with me', text: 'Join my Quint dice game:', url };
+    // the iPhone share sheet (Messages, WhatsApp, Mail, ...): the app's own share plugin, or the browser's
+    const SH = APP && Capacitor.Plugins && Capacitor.Plugins.Share;
+    if (SH) { try { await SH.share({ ...msg, dialogTitle: 'Send invite' }); return; } catch (e) { if (/cancel/i.test((e && e.message) || '')) return; } }
+    try { if (navigator.share) { await navigator.share(msg); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); inviteStatus('Link copied. Paste it in a text to your opponent.'); }
     catch (e) { $('inviteLink').select(); inviteStatus('Copy the link above and send it to your opponent.'); }
   });
