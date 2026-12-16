@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217020000">
+<meta name="pips-build" content="20261217023000">
+<!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
+     its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
+<meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
+-->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -3088,7 +3092,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   async function joinGame(code, saved) {
     clearTimeout(net.retry); net.retry = null;
     if (net.peer && !net.peer.destroyed) { try { net.peer.destroy(); } catch (e) {} }
-    net.me = 1; net.code = code; net.resuming = !!saved;
+    net.me = 1; net.code = code; net.resuming = !!saved; net.firstJoin = 0;
     state = saved || newState('online'); rolling = false;
     if (renderer) placeAtRest();
     render();
@@ -3108,8 +3112,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     peer.on('error', e => {
       if (net.peer !== peer) return;
       if (e.type === 'peer-unavailable') {
-        if (net.resuming || net.retry) { retryJoin(); return; } // the host's app is closed: keep knocking quietly
-        inviteStatus('No open game with code ' + code + '. Check the code, or ask your friend to start a new game.', true);
+        if (net.resuming || net.retry) { net.conn = null; retryJoin(); return; } // the host's app is closed: keep knocking quietly
+        // a fresh invite: the sender is usually still in Messages, with Quint paused in the background, so keep trying
+        // for a few minutes; it connects as soon as they switch back
+        net.firstJoin = net.firstJoin || performance.now();
+        net.conn = null; // that knock went nowhere: knock again on the next try
+        inviteStatus('Waiting for your friend to open Quint\u2026');
+        retryJoin(); return;
       } else if (net.resuming || net.retry) retryJoin();
       else inviteStatus('Connection problem (' + e.type + '). Try reloading.', true);
     });
@@ -3121,7 +3130,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (net.retry) { if (!now) return; clearTimeout(net.retry); net.retry = null; }
     let n = 0;
     const knock = () => {
-      if (net.connected || !net.peer || !online()) { clearTimeout(net.retry); net.retry = null; return; }
+      if (net.connected || !net.peer || !online()) { clearTimeout(net.retry); net.retry = null; net.firstJoin = 0; return; }
+      if (net.firstJoin && performance.now() - net.firstJoin > 180000) { // a fresh invite nobody answered for 3 minutes
+        clearTimeout(net.retry); net.retry = null; net.firstJoin = 0;
+        inviteStatus('No open game with code ' + net.code + '. Ask your friend to send a new invite.', true); return;
+      }
       if (net.peer.destroyed) { clearTimeout(net.retry); net.retry = null; joinGame(net.code, state); return; }
       if (net.peer.disconnected) { try { net.peer.reconnect(); } catch (e) {} }
       else if (!net.conn || (!net.conn.open && performance.now() - net.connAt > 10000)) { try { wire(net.peer.connect('pips-' + net.code, { reliable: true })); } catch (e) {} }
