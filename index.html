@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217080000">
+<meta name="pips-build" content="20261217083000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -378,6 +378,25 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .recent b { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .statsEmpty { color: var(--muted); margin: 4px 0 20px; line-height: 1.55; }
 #statsReset.armed { color: var(--zero); box-shadow: inset 0 0 0 1px var(--zero); }
+.resSub { margin: 0 0 16px; color: var(--muted); }
+#over .panel h3 { font-size: 34px; line-height: 1.05; margin-bottom: 6px; letter-spacing: -.01em; }
+#over[data-kind="win"] .panel h3 { color: var(--brass); }
+#over[data-kind="win"] .panel { box-shadow: inset 0 0 0 1.5px var(--brass), 0 0 60px -10px rgba(220,171,85,.35), 0 40px 80px -20px rgba(0,0,0,.8); }
+.face { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; }
+.face .fc, .results .fc { position: relative; display: grid; justify-items: center; gap: 2px; padding: 16px 10px 14px; border-radius: 16px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); }
+.results .fc { display: flex; justify-content: space-between; padding: 12px 14px; }
+.fc span { font-size: 14px; font-weight: 700; color: var(--muted); }
+.fc b { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.results .fc b { font-size: 22px; }
+.fc.win { background: rgba(220,171,85,.1); box-shadow: inset 0 0 0 1.5px var(--brass); }
+.fc.win span { color: var(--text); } .fc.win b { color: var(--brass); }
+.fc .crown { position: absolute; top: -11px; left: 50%; width: 24px; height: 24px; margin-left: -12px; fill: var(--brass); stroke: var(--lacquer); stroke-width: 2; stroke-linejoin: round; }
+.results .fc .crown { top: 50%; left: auto; right: 64px; margin: -12px 0 0; }
+.resChips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.resChips span { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; color: var(--brass); background: rgba(220,171,85,.1); box-shadow: inset 0 0 0 1px rgba(220,171,85,.4); }
+.overBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.overBtns .roll { grid-column: 1 / -1; min-height: 52px; font-size: 17px; }
+.overBtns .ghost { min-height: 44px; }
 .big { font-family: var(--display); font-weight: 800; font-size: 56px; color: var(--brass); line-height: 1; margin: 6px 0 4px; }
 .rules { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
 .rules li { padding-left: 16px; position: relative; }
@@ -689,10 +708,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="overTitle">
     <h3 id="overTitle">Game over</h3>
     <div id="overBody"></div>
-    <div class="row">
-      <button class="ghost" id="overView">View scorecard</button>
-      <button class="ghost" id="overChange">Home</button>
+    <div class="overBtns">
       <button class="roll" id="overAgain">Play again</button>
+      <button class="ghost" id="overView">Scorecard</button>
+      <button class="ghost" id="overChange">Home</button>
     </div>
   </div>
 </div>
@@ -2041,16 +2060,41 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const newBest = best === null || humanTop > best;
     if (newBest) { best = humanTop; store.set('pips-best', best); }
     recordGame();
-    let html;
-    if (state.players.length === 1) {
-      html = `<div class="big">${top}</div><p>${newBest ? 'A new personal best.' : 'Your best is ' + best + '.'} ${top >= 300 ? 'That is an exceptional game.' : top >= 250 ? 'A strong game.' : top >= 200 ? 'A solid game.' : 'A typical game lands a little over 200.'}</p>`;
-    } else {
-      const tie = ranked.filter(r => r.t === top).length > 1;
-      const head = tie ? 'A tie at the top.' : online() ? (ranked[0].i === net.me ? 'You win!' : 'Your opponent wins this one.') : state.mode === 'bot' ? (ranked[0].bot ? 'The CPU wins this one.' : 'You beat the CPU!') : ranked[0].name + ' wins.';
-      const youLost = !tie && (online() ? ranked[0].i !== net.me : state.mode === 'bot' && ranked[0].bot);
-      html = `<p>${head}${newBest ? (youLost ? ' Still, that\u2019s a new best score on this device.' : ' New best score on this device.') : ''}</p>
-        <ul class="results">${ranked.map(r => `<li class="${r.t === top ? 'win' : ''}"><span>${r.name}</span><b>${r.t}</b></li>`).join('')}</ul>`;
+    // the result screen: a big headline, the scores side by side (the winner in brass), the margin, and a few
+    // highlights from this game
+    const meI = online() ? net.me : state.players.findIndex(p => !p.bot);
+    const tie = ranked.filter(r => r.t === top).length > 1;
+    const youWon = !tie && (online() ? ranked[0].i === net.me : state.mode === 'bot' ? !ranked[0].bot : true);
+    const mine = state.players[meI] || state.players[0], mt = totals(mine);
+    const quints = (mine.scores.five === 50 ? 1 : 0) + mine.fiveBonus / 100;
+    const chips = [];
+    if (newBest && humanTop > 0) chips.push('New best');
+    if (state.mode === 'bot' && youWon && stats.cpu.streak >= 2) chips.push(stats.cpu.streak + ' wins in a row');
+    if (state.players.length < 3) { // pass and play with more players: no single "you" to sum up
+      if (quints) chips.push(quints > 1 ? quints + ' Quints' : 'Quint');
+      if (mt.bonus) chips.push('Upper bonus');
+      if (CATS.every(c => mine.scores[c.id] > 0)) chips.push('No zeros');
     }
+    const chipHtml = chips.length ? `<div class="resChips">${chips.map(c => `<span>${c}</span>`).join('')}</div>` : '';
+    const crown = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+    let html, title, kind;
+    if (state.players.length === 1) {
+      kind = newBest ? 'win' : 'solo';
+      title = newBest ? 'New best!' : top >= 300 ? 'Exceptional game' : top >= 250 ? 'Strong game' : top >= 200 ? 'Solid game' : 'Game over';
+      html = `<div class="big">${top}</div><p class="resSub">${newBest ? 'Your best score yet.' : 'Your best is ' + best + '.'}</p>${chipHtml}`;
+    } else {
+      kind = tie ? 'tie' : youWon ? 'win' : 'loss';
+      const winName = ranked[0].i === meI && state.mode !== '2' ? 'You' : ranked[0].name;
+      title = tie ? 'Tie game' : online() ? (youWon ? 'You win!' : 'They win') : state.mode === 'bot' ? (youWon ? 'You win!' : 'CPU wins') : winName + ' wins!';
+      const gap = top - ranked[1].t;
+      const sub = tie ? 'Both on ' + top + '.' : 'By ' + gap + (gap === 1 ? ' point.' : ' points.');
+      // two players: side by side, you on the left; more (pass and play): a ranked list
+      const order = state.players.length === 2 && meI >= 0 ? [meI, 1 - meI].map(i => ranked.find(r => r.i === i)) : ranked;
+      html = `<p class="resSub">${sub}</p>
+        <div class="${order.length === 2 ? 'face' : 'results'}">${order.map(r => `<div class="fc ${r.t === top ? 'win' : ''}">${r.t === top && !tie ? crown : ''}<span>${r.i === meI && state.mode !== '2' ? 'You' : r.name}</span><b>${r.t}</b></div>`).join('')}</div>${chipHtml}`;
+    }
+    $('overTitle').textContent = title;
+    $('over').dataset.kind = kind;
     $('overBody').innerHTML = html;
     // who is "you": online it's this phone's player; against the computer it's the human
     const tieTop = ranked.filter(r => r.t === top).length > 1;
