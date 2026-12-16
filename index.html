@@ -362,6 +362,9 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .facts li:last-child { border-bottom: 0; }
 .facts b { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
 .panel .stats-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.trend { margin: 0 0 16px; } .trend svg { display: block; width: 100%; height: 74px; overflow: visible; }
+.trend .tb { fill: rgba(220,171,85,.32); } .trend .tb.hi { fill: var(--brass); } .trend .avg { stroke: rgba(235,229,216,.5); stroke-width: 1; stroke-dasharray: 3 3; }
+.trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
 .recent { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 5px; }
 .recent li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.03); font-size: 13px; }
 .recent i { font-style: normal; font-family: var(--mono); font-weight: 700; font-size: 11px; text-align: center; border-radius: 6px; padding: 2px 0; background: rgba(255,255,255,.06); color: var(--muted); }
@@ -2042,10 +2045,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // Kept on this device only. Counts games vs the computer, online games and solo games (pass-and-play
   // games have no single "you", so they are left out).
   const freshMode = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, counted: 0 }); // counted: games with bonus/Quint tracked
-  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
+  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, qGames: 0, qCounted: 0, days: { last: '', cur: 0, best: 0 }, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
   function loadStats() {
     const saved = store.get('pips-stats', {}), s = Object.assign(freshStats(), saved);
-    s.cpu = Object.assign(freshStats().cpu, s.cpu); s.online = Object.assign(freshStats().online, s.online);
+    s.cpu = Object.assign(freshStats().cpu, s.cpu); s.online = Object.assign(freshStats().online, s.online); s.days = Object.assign(freshStats().days, s.days);
     if (!saved.by) { // per-mode numbers started later: fill games, average and best from the recent games list
       s.recent.forEach(g => { const m = s.by[g.m]; if (m) { m.games++; m.sum += g.s; m.high = m.high === null ? g.s : Math.max(m.high, g.s); } });
     }
@@ -2063,6 +2066,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (t.bonus) stats.bonus++;
     const yz = (p.scores.five === 50 ? 1 : 0) + p.fiveBonus / 100;
     stats.fives += yz;
+    stats.qCounted++; if (yz) stats.qGames++; // games with at least one Quint (counted from Dec 2026 on)
+    { const key = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+      const D = stats.days, today = key(now); // days in a row with a finished game
+      if (D.last !== today) { D.cur = D.last === key(y) ? D.cur + 1 : 1; D.last = today; D.best = Math.max(D.best, D.cur); } }
     const m = stats.by[state.mode];
     m.games++; m.sum += t.total; m.high = m.high === null ? t.total : Math.max(m.high, t.total);
     m.counted++; if (t.bonus) m.bonus++; m.fives += yz;
@@ -2085,6 +2092,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const day = d => { const t = new Date(d), now = new Date(); return t.toDateString() === now.toDateString() ? 'today' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
     const who = { bot: 'vs CPU', online: 'Online', '1': 'Solo' };
     const tag = { w: 'W', l: 'L', t: 'T', s: '\u2022' };
+    // the last 20 scores as bars, oldest on the left, with the average as a dashed line and the best bar lit
+    const trend = list => {
+      const g = list.slice(0, 20).reverse(); if (g.length < 3) return '';
+      const W = 300, H = 60, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s));
+      const y = v => H - v / top * H;
+      return `<p class="stats-h">Last ${g.length} scores</p><div class="trend"><svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="Last ${g.length} scores, from ${g[0].s} to ${g[g.length - 1].s}, average ${Math.round(av)}">
+        ${g.map((x, i) => `<rect class="tb${x.s === hi ? ' hi' : ''}" x="${(i * bw + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
+        <line class="avg" x1="0" x2="${W}" y1="${y(av).toFixed(1)}" y2="${y(av).toFixed(1)}"/>
+        <text class="lab" x="${W}" y="${(y(av) - 3).toFixed(1)}" text-anchor="end">avg ${Math.round(av)}</text>
+        <text class="lab" x="0" y="${H + 11}">older</text><text class="lab" x="${W}" y="${H + 11}" text-anchor="end">latest</text></svg></div>`;
+    };
+    const days = s.days.cur ? (() => { const t = new Date(), k = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(), y = new Date(t); y.setDate(t.getDate() - 1);
+      const live = s.days.last === k || s.days.last === y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate(); return (live ? s.days.cur : 0) + ' now \u00b7 ' + s.days.best + ' best'; })() : '\u2014';
     const recent = list => list.length ? `<p class="stats-h">Recent games</p>
       <ul class="recent">${list.slice(0, 10).map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>` : '';
     let html;
@@ -2101,7 +2121,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         <li><span>Solo games</span><b>${s.by['1'].games}</b></li>
         <li><span>Upper bonus earned</span><b>${s.bonus} of ${s.games} \u00b7 ${pct(s.bonus, s.games)}</b></li>
         <li><span>Quints scored</span><b>${s.fives}</b></li>
-      </ul>${recent(s.recent)}`;
+        <li><span>Games with a Quint</span><b>${s.qCounted ? s.qGames + ' of ' + s.qCounted + ' \u00b7 ' + pct(s.qGames, s.qCounted) : '\u2014'}</b></li>
+        <li><span>Days played in a row</span><b>${days}</b></li>
+      </ul>${trend(s.recent)}${recent(s.recent)}`;
     } else {
       const mode = statsTab, m = s.by[mode], r = mode === 'bot' ? c : o, n = r.w + r.l + r.t;
       if (!m.games && !n) html = `<p class="statsEmpty">No ${mode === 'bot' ? 'games against the computer' : 'online games'} yet.</p>`;
@@ -2115,7 +2137,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         ${mode === 'bot' ? `<li><span>Win streak</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>` : ''}
         <li><span>Upper bonus earned</span><b>${m.counted ? m.bonus + ' of ' + m.counted + ' \u00b7 ' + pct(m.bonus, m.counted) : '\u2014'}</b></li>
         <li><span>Quints scored</span><b>${m.counted ? m.fives : '\u2014'}</b></li>
-      </ul>${recent(s.recent.filter(g => g.m === mode))}`;
+      </ul>${trend(s.recent.filter(g => g.m === mode))}${recent(s.recent.filter(g => g.m === mode))}`;
     }
     $('statsBody').innerHTML = html;
     fitTiles();
