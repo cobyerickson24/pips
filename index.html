@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217051000">
+<meta name="pips-build" content="20261217060000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1587,13 +1587,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const glowTex = rings[0].userData.glow.material.map;
       if (!lightTex) lightTex = { on: trayLightTexture(true), off: trayLightTexture(false) };
       for (let k = 0; k < 3; k++) {
-        const g = new THREE.Group(); g.position.set((-t.vh / 2 + t.rc.x - 0.45) / 2 + 0.05, 0.086, (k - 1) * 0.62);
+        const g = new THREE.Group(); g.position.set(0, 0.086, (k - 1) * 0.62);
         const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         [lamp, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
         g.userData = { lamp, glow }; trayGroup.add(g); trayLights.push(g);
       }
-      setTrayLights();
+      placeTrayLights(); setTrayLights();
     }
     const plane = (pos, axis, ang) => {
       const b = new CANNON.Body({ mass: 0, material: trayMats.wallPM, shape: new CANNON.Plane() });
@@ -1609,6 +1609,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     ];
   }
   let lastFit = '';
+  // the lights sit halfway between the hold slots and the bottom of the screen. Online, the shared tray can be shorter
+  // than this phone's play area, so the wood below runs further than the tray itself: measure to the view's real edge
+  let viewBot = null;
+  function placeTrayLights() {
+    if (!trayLights.length || !tray || tray.kind === 'wide') return;
+    const bot = viewBot !== null ? Math.min(viewBot, -tray.vh / 2) : -tray.vh / 2;
+    trayLights.forEach(g => { g.position.x = (bot + tray.rc.x - 0.45) / 2 + 0.05; });
+  }
   const ONLINE_A = 0.40; // the shared online tray's shape when the two phones haven't agreed one (an older version on either side)
   // online, both phones build the same tray: when a game starts they agree on a shape halfway between their two play areas
   const trayA = () => (state && state.trayA) || ONLINE_A;
@@ -1644,6 +1652,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       camera.up.set(1, 0, 0);
       camera.position.set(cx, dist, 0.001);
       camera.lookAt(cx, 0, 0);
+      viewBot = cx - dist * t; placeTrayLights();
     } else {
       const k = Math.max(1, 1.22 / a);
       const target = new THREE.Vector3(0, 0, 0.45);
@@ -3097,7 +3106,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       clearTimeout(slow);
       net.connected = true; net.left = false; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
       if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'You throw first' : "They're back"); chime(false); }
-      else send({ t: 'hello', state, a: myStageA() });
+      else send({ t: 'hello', state, a: myStageA(), v: NET_V });
       render();
     });
     c.on('data', m => { if (net.conn === c) net.lastRecv = performance.now(); onData(m); });
@@ -3226,7 +3235,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (state.over) flash('Opponent left'); else chime(false);
       render(); return;
     }
-    if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'They throw first' : 'Reconnected'); chime(false); }
+    if (m.t === 'welcome') { net.me = m.you; net.resuming = false; applyState(m.state, false); $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'They throw first' : 'Reconnected'); chime(false); netVersion(m.v); }
     else if (m.t === 'hello') {
       // After a drop, whichever phone saw the later move of this same game has the true game: keep that one.
       const s = m.state;
@@ -3237,15 +3246,24 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (fresh) state.trayA = typeof m.a === 'number' ? agreeA(myStageA(), m.a) : ONLINE_A;
       else if (!state.trayA) state.trayA = ONLINE_A;
       render(); // rebuild the tray to the agreed shape before the dice positions go out
-      send({ t: 'welcome', you: 1, state }); sendDice();
+      send({ t: 'welcome', you: 1, state, v: NET_V }); sendDice(); netVersion(m.v);
     }
     else if (m.t === 'state') applyState(m.state, m.rolling);
     else if (m.t === 'dice') applyDice(m);
+  }
+  // online message format: bump when the two phones must run the same version to play well together
+  const NET_V = 2;
+  function netVersion(v) {
+    v = v || 1; if (v === NET_V) return;
+    setTimeout(() => flash(v < NET_V ? 'Their Quint is out of date' : 'Update Quint to play'), 2600); // after the connect banner
   }
   function applyState(s, isRolling) {
     const prev = state, wasRolling = rolling;
     const wasOver = prev && prev.mode === 'online' && prev.over;
     const prevCur = prev ? prev.cur : -1;
+    // an older version on the other phone sends the game without the tray shape the two agreed: keep ours, or the
+    // tray would switch shape (and the board jump) every time one of its updates arrived
+    if (prev && prev.trayA && !s.trayA && s.mode === 'online' && s.id === prev.id) s.trayA = prev.trayA;
     state = s; rolling = !!isRolling; flying = false; hintIdx = [];
     gameId++; pipsAuto = false; settleWaiters = [];
     if (renderer) {
