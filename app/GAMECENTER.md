@@ -24,7 +24,7 @@ Turn Game Center on for the app version, then add:
 `quint.best` as a **Recurring weekly** leaderboard gives everyone a fresh race each week, so lots of people with the
 same all-time score matters less. The ID stays the same either way.
 
-### Achievements (total points must be 1000 or less)
+### Achievements (max 100 points each, 1000 total)
 
 | Achievement ID | Title | Description (earned) | Points |
 |---|---|---|---|
@@ -33,8 +33,8 @@ same all-time score matters less. The ID stays the same either way.
 | `quint.ach.joker` | Joker | Score a bonus Quint. | 50 |
 | `quint.ach.upper_bonus` | Upper Hand | Earn the +35 upper bonus. | 25 |
 | `quint.ach.score_250` | 250 Club | Score 250 in a game. | 50 |
-| `quint.ach.score_300` | 300 Club | Score 300 in a game. | 100 |
-| `quint.ach.score_350` | Legendary | Score 350 in a game. | 150 |
+| `quint.ach.score_300` | 300 Club | Score 300 in a game. | 75 |
+| `quint.ach.score_350` | Legendary | Score 350 in a game. | 100 |
 | `quint.ach.beat_cpu` | Beat the CPU | Win a game against the CPU. | 25 |
 | `quint.ach.streak_5` | On a Roll | Win 5 games in a row against the CPU. | 75 |
 | `quint.ach.online_win` | Friendly Rivalry | Win an online game. | 50 |
