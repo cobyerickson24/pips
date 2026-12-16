@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217023000">
+<meta name="pips-build" content="20261217033000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -740,6 +740,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div id="statsBody"></div>
     <div class="row">
       <button class="ghost" id="statsReset">Reset</button>
+      <button class="ghost" id="statsGC" hidden>Game Center</button>
     </div>
   </div>
 </div>
@@ -2084,7 +2085,49 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     stats.recent.unshift({ d: Date.now(), m: state.mode, s: t.total, o: opp, r });
     stats.recent = stats.recent.slice(0, 30);
     store.set('pips-stats', stats); store.set('pips-recorded', state.id);
+    gcReport({ total: t.total, bonus: !!t.bonus, quints: yz, joker: p.fiveBonus > 0, clean: CATS.every(c => p.scores[c.id] > 0), r, mode: state.mode });
   }
+  /* ================= Game Center (iPhone app only) ================= */
+  // Leaderboards and achievements live in App Store Connect under these IDs (see app/GAMECENTER.md).
+  const GC = APP && Capacitor.Plugins && Capacitor.Plugins.GameCenter;
+  const GC_LB = { best: 'quint.best', quints: 'quint.quints', streak: 'quint.streak' };
+  let gcOn = false;
+  const gcCall = (fn, arg) => { try { return GC[fn](arg).catch(() => ({})); } catch (e) { return Promise.resolve({}); } };
+  function gcSignIn() {
+    if (!GC) return;
+    gcCall('signIn').then(r => { gcOn = !!(r && r.signedIn); $('statsGC').hidden = !gcOn; if (gcOn) gcCatchUp(); });
+  }
+  // after signing in: make sure Game Center has this phone's bests and earned achievements (it ignores repeats)
+  function gcCatchUp() {
+    if (!gcOn || !stats.games) return;
+    if (stats.high !== null) gcCall('submitScore', { leaderboardID: GC_LB.best, score: stats.high });
+    gcCall('submitScore', { leaderboardID: GC_LB.quints, score: stats.fives });
+    if (stats.cpu.bestStreak) gcCall('submitScore', { leaderboardID: GC_LB.streak, score: stats.cpu.bestStreak });
+    gcAchievements({});
+  }
+  // achievement ID -> earned yet? (from this game `g`, or the running stats)
+  function gcAchievements(g) {
+    const s = stats, c = s.cpu, got = (id, yes, pct) => { if (yes || pct) gcCall('unlockAchievement', { achievementID: 'quint.ach.' + id, percent: yes ? 100 : Math.min(99, pct) }); };
+    got('first_game', s.games >= 1);
+    got('first_quint', s.fives >= 1);
+    got('joker', g.joker);
+    got('upper_bonus', s.bonus >= 1);
+    got('score_250', s.high >= 250); got('score_300', s.high >= 300); got('score_350', s.high >= 350);
+    got('beat_cpu', c.w >= 1);
+    got('streak_5', c.bestStreak >= 5, c.bestStreak * 20);
+    got('online_win', s.online.w >= 1);
+    got('clean_card', g.clean);
+    got('games_50', s.games >= 50, s.games * 2);
+    got('days_7', s.days.best >= 7, Math.round(s.days.best / 7 * 100));
+  }
+  function gcReport(g) {
+    if (!gcOn) return;
+    gcCall('submitScore', { leaderboardID: GC_LB.best, score: g.total });
+    if (g.quints) gcCall('submitScore', { leaderboardID: GC_LB.quints, score: stats.fives });
+    if (g.mode === 'bot' && stats.cpu.streak) gcCall('submitScore', { leaderboardID: GC_LB.streak, score: stats.cpu.streak });
+    gcAchievements(g);
+  }
+
   let statsTab = 'all';
   function renderStats() {
     const s = stats, c = s.cpu, o = s.online;
@@ -2681,6 +2724,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('statsClose').addEventListener('click', () => { $('stats').hidden = true; });
   // tapping the dark area around Settings, Stats or Rules closes it too
   ['settings', 'stats', 'rules'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) $(id).hidden = true; }));
+  $('statsGC').addEventListener('click', () => gcCall('showDashboard'));
   $('statsReset').addEventListener('click', () => {
     const b = $('statsReset');
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Tap again to erase'; return; }
@@ -3377,6 +3421,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     } catch (e) {}
   }
   function boot(data) {
+    gcSignIn(); // iPhone app: Game Center (shows its own 'Welcome back' banner)
     if (has3D && !renderer) { try { init3D(); } catch (err) { console.error(err); } }
     if (!renderer && has3D === true) stage.insertAdjacentHTML('afterbegin', '<div class="nogl">The 3D tray could not start here. Use the Throw button.</div>');
     if (!has3D) stage.insertAdjacentHTML('afterbegin', '<div class="nogl">3D needs WebGL, which this browser has turned off. The game still works with the Throw button.</div>');
