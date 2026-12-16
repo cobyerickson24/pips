@@ -40,7 +40,7 @@ same all-time score matters less. The ID stays the same either way.
 | `quint.ach.online_win` | Friendly Rivalry | Win an online game. | 50 |
 | `quint.ach.clean_card` | Clean Card | Finish a game with no zeros on your card. | 100 |
 | `quint.ach.games_50` | Regular | Finish 50 games. | 50 |
-| `quint.ach.days_7` | Week Streak | Play 7 days in a row. | 50 |
+| `quint.ach.days_7.png` | Daily Roller | Play 7 days in a row. | 50 |
 
 Each achievement also needs an image (512x512 or 1024x1024 PNG) and a "pre-earned" description, which can say the
 same thing. Mark none of them hidden.
