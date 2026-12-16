@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217070000">
+<meta name="pips-build" content="20261217073000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -55,7 +55,9 @@ html, body { min-height: 100%; }
 body {
   background: radial-gradient(1200px 600px at 20% -10%, rgba(220,171,85,.08), transparent 60%), var(--ink);
   color: var(--text); font-family: var(--body); font-size: 15px; -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; /* a game, not a page: no text selection or long-press callouts */
 }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
@@ -297,7 +299,8 @@ td.v.lastbox > span, td.v.lastbox > span.zero { color: var(--brass); } /* each p
 td.v .fresh { display: inline-block; animation: pop .6s cubic-bezier(.3,1.6,.5,1); color: var(--brass); }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .pot { width: 100%; max-width: 54px; height: 30px; border-radius: 8px; cursor: pointer; border: 1px dashed rgba(220,171,85,.55); background: rgba(220,171,85,.06); font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--brass); transition: background .15s, transform .15s; }
-.pot:hover, .pot:focus-visible { background: var(--brass); color: #1d1505; border-style: solid; transform: scale(1.06); }
+@media (hover: hover) { .pot:not(:disabled):hover { background: var(--brass); color: #1d1505; border-style: solid; transform: scale(1.06); } } /* mice only: a tap on a phone left it stuck lit */
+.pot:not(:disabled):active, .pot:focus-visible { background: var(--brass); color: #1d1505; border-style: solid; transform: scale(1.06); }
 .pot:disabled { cursor: default; opacity: .55; transform: none; }
 tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-style: solid; animation: pickPulse .7s ease-in-out infinite alternate; }
 @keyframes pickPulse { from { box-shadow: 0 0 0 0 rgba(220,171,85,.0); } to { box-shadow: 0 0 0 4px rgba(220,171,85,.35); } }
@@ -2672,9 +2675,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
   $('readout').addEventListener('mouseleave', applyHints);
   $('sheet').addEventListener('click', e => { const b = e.target.closest('.pot'); if (b) commit(b.dataset.cat); });
-  $('sheet').addEventListener('mouseover', e => { const tr = e.target.closest('tr.live'); setHint(tr ? tr.dataset.cat : null); });
+  $('sheet').addEventListener('mouseover', e => { if (locked()) return; const tr = e.target.closest('tr.live'); setHint(tr ? tr.dataset.cat : null); }); // not on someone else's turn (a tap on a phone counts as hovering)
   $('sheet').addEventListener('mouseleave', () => setHint(null));
-  $('sheet').addEventListener('focusin', e => { const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
+  $('sheet').addEventListener('focusin', e => { if (locked()) return; const b = e.target.closest('.pot'); setHint(b ? b.dataset.cat : null); });
   $('sheet').addEventListener('focusout', () => setHint(null));
   // ---- settings ----
   const swatch = (id, list, key, look) => {
