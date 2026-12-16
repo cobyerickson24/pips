@@ -353,6 +353,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .results li.win { box-shadow: inset 0 0 0 1px var(--brass); background: rgba(220,171,85,.08); }
 .results b { font-family: var(--display); font-size: 20px; }
 .results li.win b { color: var(--brass); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
 .tile { padding: 11px 8px 9px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
 .tile b { display: block; overflow: hidden; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--brass); line-height: 1.1; white-space: nowrap; }
@@ -446,9 +447,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .brand h1 { font-size: 21px; }
 }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; }
-@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } .banner.show { animation-name: bannerFade; } }
+@keyframes bannerFade { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-width: 880px) {
-  .table .board, .table .readout, .turn { display: none !important; }
+  .table .board, .turn { display: none !important; }
+  /* the dice buttons stay for VoiceOver (tap a die to hold it), out of sight: the 3D tray shows the dice */
+  .readout { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; }
   .turn { order: 0; justify-content: flex-start; margin-bottom: 4px; height: 28px; flex: none; align-items: center; overflow: hidden; }
   .round { line-height: 1.3; }
   .seat { display: flex; gap: 5px; }
@@ -463,7 +467,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   .controls { order: 5; margin-top: 8px; }
   html.wide .layout { grid-template-rows: minmax(0, 1fr) auto; row-gap: 8px; }
   html.wide .layout > .controls { grid-column: 1 / -1; margin-top: 0; }
-  html.wide .layout > .controls .readout { display: none; }
   html.wide .roll { font-size: 16px; padding: 13px 8px; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
@@ -598,7 +601,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         <div class="netWait" id="netWait" hidden><i aria-hidden="true" id="netWaitSpin"></i><span id="netWaitText">Reconnecting…</span><button class="ghost netLeft" id="netLeftBtn" hidden>New game</button></div>
       </div>
       <div class="controls">
-        <div class="readout" id="readout" aria-label="Dice"></div>
+        <div class="readout" id="readout" role="group" aria-label="Dice: tap one to hold it"></div>
         <div class="act">
           <div class="lights" id="lights" aria-label="Rolls left"><i></i><i></i><i></i></div>
           <button class="roll" id="rollBtn">Throw</button>
@@ -1213,6 +1216,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.domElement.setAttribute('aria-hidden', 'true'); // VoiceOver uses the dice buttons and scorecard instead
     stage.prepend(renderer.domElement);
 
     scene = new THREE.Scene();
@@ -2336,7 +2340,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
     const showVals = state.rolled && !rolling;
     $('readout').innerHTML = readoutOrder().map(i => [state.dice[i], i]).map(([d, i]) =>
-      `<button class="rd ${d.v === 1 ? 'one' : ''} ${d.held ? 'held' : ''} ${showVals ? '' : (d.held ? '' : 'blank')} ${hintIdx.includes(i) ? 'hint' : ''}" data-i="${i}" ${canHold() && !locked() ? '' : 'disabled'} aria-pressed="${d.held}" aria-label="Die ${i + 1}: ${d.v}${d.held ? ', held' : ''}">${pipCells(d.v, 'i')}</button>`).join('');
+      `<button class="rd ${d.v === 1 ? 'one' : ''} ${d.held ? 'held' : ''} ${showVals ? '' : (d.held ? '' : 'blank')} ${hintIdx.includes(i) ? 'hint' : ''}" data-i="${i}" ${canHold() && !locked() ? '' : 'disabled'} aria-pressed="${d.held}" aria-label="${showVals || d.held ? d.v : 'Die'}${d.held ? ', held' : ''}">${pipCells(d.v, 'i')}</button>`).join('');
     applyHints();
 
     const v = vals(), showPot = state.rolled && !rolling && !state.over;
@@ -2356,7 +2360,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     else if (state.rollsLeft === 0) m = 'Out of throws. Pick a box.';
     else if (state.dice.every(d => d.held)) m = 'All five held. Pick a box, or tap a die to throw it again.';
     else m = `Tap to hold. <strong>${state.rollsLeft}</strong> ${state.rollsLeft === 1 ? 'throw' : 'throws'} left.`;
-    const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}</span>`;
+    // VoiceOver: say what was thrown (the dice are only drawn in 3D)
+    const said = state.rolled && !rolling && !state.over ? ` <span class="vh">${p.bot ? 'CPU has' : remoteTurn() ? 'Opponent has' : 'You have'} ${state.dice.map(d => d.v).sort((a, b) => a - b).join(', ')}${state.dice.some(d => d.held) ? ', holding ' + state.dice.filter(d => d.held).map(d => d.v).join(', ') : ''}.</span>` : '';
+    const msgEl = $('msg'); msgEl.innerHTML = `<span>${m}${said}</span>`;
     const waitNet = online() && !net.connected && !state.over;
     $('netWait').hidden = !waitNet;
     if (waitNet) $('netWaitText').textContent = net.left ? 'Your opponent left the game.' : net.me === 0 && !state.rolled && state.round === 1 ? 'Waiting for opponent\u2026' : 'Connection lost. Reconnecting\u2026';
