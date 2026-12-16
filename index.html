@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217073000">
+<meta name="pips-build" content="20261217080000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1766,7 +1766,19 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const ndc = ndcOf(e);
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(meshes)[0];
-    downInfo = { x: e.clientX, y: e.clientY, die: hit ? hit.object.userData.i : -1 };
+    downInfo = { x: e.clientX, y: e.clientY, die: hit ? hit.object.userData.i : nearDie(e) };
+  }
+  // a tap just beside a die still picks it: the dice are smaller than a comfortable finger target (Apple asks for
+  // 44 points), so a miss within 22 points of a die's center goes to the closest one
+  function nearDie(e) {
+    const r = stage.getBoundingClientRect(), v = new THREE.Vector3();
+    let best = -1, bd = 22;
+    meshes.forEach((m, i) => {
+      v.setFromMatrixPosition(m.matrixWorld).project(camera);
+      const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
   }
   function onMove(e) {
     if (!has3D || !raycaster) return;
