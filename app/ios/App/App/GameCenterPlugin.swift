@@ -50,15 +50,43 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
         }
     }
 
-    // { achievementID: String, percent?: Double (default 100) }
+    // What Game Center already has for this player (achievement ID -> percent), loaded once after sign-in. The game
+    // re-sends everything earned each time it starts, in case something was missed; this keeps those repeats quiet,
+    // so a banner only appears the first time an achievement is completed.
+    private var earned: [String: Double]? = nil
+    private var earnedWaiting: [() -> Void] = []
+    private func withEarned(_ then: @escaping () -> Void) {
+        if earned != nil { then(); return }
+        earnedWaiting.append(then)
+        if earnedWaiting.count > 1 { return } // already loading
+        GKAchievement.loadAchievements { list, _ in
+            DispatchQueue.main.async {
+                var map: [String: Double] = [:]
+                (list ?? []).forEach { map[$0.identifier] = $0.percentComplete }
+                self.earned = map
+                let waiting = self.earnedWaiting; self.earnedWaiting = []
+                waiting.forEach { $0() }
+            }
+        }
+    }
+
+    // { achievementID: String, percent?: Double (default 100) }. Skips anything Game Center already has at that
+    // level or higher; shows Apple's banner only when this report completes the achievement for the first time.
     @objc func unlockAchievement(_ call: CAPPluginCall) {
         guard GKLocalPlayer.local.isAuthenticated,
               let id = call.getString("achievementID") else { call.resolve(["ok": false]); return }
-        let achievement = GKAchievement(identifier: id)
-        achievement.percentComplete = min(100, max(0, call.getDouble("percent") ?? 100))
-        achievement.showsCompletionBanner = true
-        GKAchievement.report([achievement]) { error in
-            call.resolve(["ok": error == nil])
+        let percent = min(100, max(0, call.getDouble("percent") ?? 100))
+        withEarned {
+            let had = self.earned?[id] ?? 0
+            if had >= percent { call.resolve(["ok": true, "skipped": true]); return }
+            self.earned?[id] = percent
+            let achievement = GKAchievement(identifier: id)
+            achievement.percentComplete = percent
+            achievement.showsCompletionBanner = percent >= 100 && had < 100
+            GKAchievement.report([achievement]) { error in
+                if error != nil { DispatchQueue.main.async { self.earned?[id] = had } } // try again next time
+                call.resolve(["ok": error == nil])
+            }
         }
     }
 
