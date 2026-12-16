@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217090000">
+<meta name="pips-build" content="20261217100000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1844,6 +1844,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     free.forEach((i, k) => {
       anims[i] = null;
       const b = bodies[i]; setKinematic(b);
+      // shaken in the hand: each die leaves with a random face up and a random turn, so the number it showed before has
+      // no say in how it lands (every face equally likely to start on top). Lying flat, like a die picked up off the
+      // felt, it settles as quickly as before; set in the same instant it moves to the launch spot, so it costs no time
+      { const q = faceUpQuat(1 + Math.floor(Math.random() * 6), Math.random() * 2 * Math.PI); b.quaternion.set(q.x, q.y, q.z, q.w); }
       const off = (k - (free.length - 1) / 2) * 0.85;
       if (tray.kind === 'tall') { // start out over the shelf, like dice leaving your hand: until they're over the felt they pass through the near wall and the held dice
         const top = state.players[state.cur].bot; // the CPU throws from across the table, coming in over the far edge
