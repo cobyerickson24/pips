@@ -18,7 +18,7 @@ Turn Game Center on for the app version, then add:
 | Leaderboard ID | Name | Type | Score format | Sort |
 |---|---|---|---|---|
 | `quint.best` | High Score | Classic (or Recurring: weekly) | Integer | High to low |
-| `quint.quints` | Most Quints | Classic | Integer | High to low |
+| `quints.quints` | Most Quints | Classic | Integer | High to low |
 | `quint.streak` | Best Win Streak vs CPU | Classic | Integer | High to low |
 
 `quint.best` as a **Recurring weekly** leaderboard gives everyone a fresh race each week, so lots of people with the
