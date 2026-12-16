@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217083000">
+<meta name="pips-build" content="20261217090000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -394,9 +394,11 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .results .fc .crown { top: 50%; left: auto; right: 64px; margin: -12px 0 0; }
 .resChips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
 .resChips span { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; color: var(--brass); background: rgba(220,171,85,.1); box-shadow: inset 0 0 0 1px rgba(220,171,85,.4); }
-.overBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.overBtns .roll { grid-column: 1 / -1; min-height: 52px; font-size: 17px; }
-.overBtns .ghost { min-height: 44px; }
+.overBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
+.overBtns .roll { flex: 1 0 100%; min-height: 52px; font-size: 17px; margin-bottom: 16px; }
+/* the other two are quiet text links under Play again: full 44pt tap height, a little brighter than muted text */
+.overBtns .ghost { min-height: 44px; padding: 0 14px; border: 0; background: none; box-shadow: none; color: #a3aebd; font-size: 17px; font-weight: 700; }
+.overBtns .ghost:active { color: var(--text); }
 .big { font-family: var(--display); font-weight: 800; font-size: 56px; color: var(--brass); line-height: 1; margin: 6px 0 4px; }
 .rules { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
 .rules li { padding-left: 16px; position: relative; }
@@ -710,7 +712,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div id="overBody"></div>
     <div class="overBtns">
       <button class="roll" id="overAgain">Play again</button>
-      <button class="ghost" id="overView">Scorecard</button>
+      <button class="ghost" id="overView">View scorecard</button>
       <button class="ghost" id="overChange">Home</button>
     </div>
   </div>
