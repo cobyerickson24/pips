@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218073000">
+<meta name="pips-build" content="20261218080000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1679,7 +1679,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       plane([0, 0, z1], [0, 1, 0], Math.PI),
     ];
   }
-  let lastFit = '', fitW = 0, fitH = 0, fitWait = 0;
+  let lastFit = '', fitW = 0, fitH = 0;
   var trayLog = []; // the last few tray rebuilds and play-area sizes, shown in the triple-tap debug panel
   function logTray(m) { trayLog.push(new Date().toTimeString().slice(3, 8) + ' ' + m); if (trayLog.length > 10) trayLog.shift(); }
   // the lights sit halfway between the hold slots and the bottom of the screen. Online, the shared tray can be shorter
@@ -1697,18 +1697,15 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // halfway (geometric) between the two, but never more than 5% wider than the taller phone's play area, so that phone
   // never gets a deep wood shelf at the bottom; the wider phone takes the rest as a thicker frame at the sides
   const agreeA = (a, b) => { a = a || b; b = b || a; return a ? Math.min(.62, Math.max(.3, Math.min(Math.sqrt(a * b), Math.min(a, b) / .95))) : ONLINE_A; };
-  function fit(settled) {
+  function fit() {
     const w = stage.clientWidth, h = stage.clientHeight;
     const key = w + 'x' + h + (online() ? ':online' + trayA() : '') + (wantTopRow() ? ':top' : '');
-    if (!w || !h || key === lastFit) { if (settled !== true) clearTimeout(fitWait); return; } // nothing changed: don't touch the canvas
-    // iPhone can report the play area a pixel or two off for a single frame when a throw or hold redraws the page;
-    // refitting then nudged the tray's bottom shelf and snapped it back. A change that small waits a moment and is
-    // only applied if it's still there
-    const sameTray = lastFit && lastFit.slice(lastFit.indexOf(':') < 0 ? lastFit.length : lastFit.indexOf(':')) === key.slice(key.indexOf(':') < 0 ? key.length : key.indexOf(':'));
-    if (settled !== true && sameTray && Math.abs(w - fitW) <= 2 && Math.abs(h - fitH) <= 2) {
-      clearTimeout(fitWait); fitWait = setTimeout(() => fit(true), 220); logTray('wobble ' + key); return;
-    }
-    clearTimeout(fitWait);
+    if (!w || !h || key === lastFit) return; // nothing changed: don't touch the canvas
+    // the play area's height is fractional (612.5px, say) and clientHeight rounds it, so tiny layout differences on
+    // iPhone flipped it between 612 and 613 on a throw or hold; each refit moved the tray's bottom shelf a pixel. A
+    // 1px change is ignored (the canvas stretches to fill the play area anyway); a real resize is always 2px or more
+    const tail = k => k.replace(/^\d+x\d+/, '');
+    if (lastFit && tail(lastFit) === tail(key) && Math.abs(w - fitW) <= 1 && Math.abs(h - fitH) <= 1) return;
     lastFit = key; fitW = w; fitH = h; logTray('fit ' + key + ' s' + (state && state.seq || 0));
     renderer.setSize(w, h, false);
     const a = w / h;
