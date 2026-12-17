@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218023000">
+<meta name="pips-build" content="20261218030000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -764,13 +764,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="firstLvlTitle">
     <h3 id="firstLvlTitle">Choose a difficulty</h3>
     <p>You can change it any time in Settings.</p>
-    <div class="seg modes" id="firstLvlSeg" role="group" aria-label="CPU difficulty">
-      <button data-v="beginner"><b>Beginner</b><small>Easy. Good for learning the game</small></button>
-      <button data-v="mid"><b>Average</b><small>A fair game</small></button>
-      <button data-v="pro"><b>Pro</b><small>Plays the odds. Hard to beat</small></button>
+    <div class="seg modes" id="firstLvlSeg" role="radiogroup" aria-label="CPU difficulty">
+      <button role="radio" aria-checked="false" data-v="beginner"><b>Beginner</b><small>Easy. Good for learning the game</small></button>
+      <button role="radio" aria-checked="true" data-v="mid"><b>Average</b><small>A fair game</small></button>
+      <button role="radio" aria-checked="false" data-v="pro"><b>Pro</b><small>Plays the odds. Hard to beat</small></button>
     </div>
     <div class="row">
       <button class="ghost" id="firstLvlCancel">Cancel</button>
+      <button class="roll" id="firstLvlGo">Start game</button>
     </div>
   </div>
 </div>
@@ -2831,10 +2832,12 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     settings.level = v; settings.levelSet = true; saveSettings(); syncSettings();
   });
   // the first game against the CPU asks for a difficulty; after that it's remembered and lives in Settings
-  $('firstLvlSeg').addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    settings.level = b.dataset.v; settings.levelSet = true; saveSettings(); syncSettings();
-    $('firstLvl').hidden = true; buzz('tap'); begin('bot');
+  let firstPick = 'mid';
+  function markFirst() { [...$('firstLvlSeg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === firstPick))); }
+  $('firstLvlSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; firstPick = b.dataset.v; markFirst(); buzz('tap'); });
+  $('firstLvlGo').addEventListener('click', () => {
+    settings.level = firstPick; settings.levelSet = true; saveSettings(); syncSettings();
+    $('firstLvl').hidden = true; begin('bot');
   });
   $('firstLvlCancel').addEventListener('click', () => { $('firstLvl').hidden = true; });
   $('levelNo').addEventListener('click', () => { $('levelDlg').hidden = true; levelPending = null; });
@@ -2872,7 +2875,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const n = pickN; confirmLeave(() => begin(n), n === 'online' ? 'Leave game' : 'New game');
   });
   function begin(n) {
-    if (n === 'bot' && !settings.levelSet) { $('firstLvl').hidden = false; kbFocus($('firstLvlSeg').querySelector('[data-v="mid"]')); return; }
+    if (n === 'bot' && !settings.levelSet) { firstPick = settings.level; markFirst(); $('firstLvl').hidden = false; kbFocus($('firstLvlSeg').querySelector(`[data-v="${firstPick}"]`)); return; }
     hideHome();
     if (n === 'online') { hostGame(); return; }
     store.set('pips-mode', n); leaveOnline(); startGame(n);
