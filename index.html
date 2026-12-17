@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219140000">
+<meta name="pips-build" content="20261219150000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -3754,7 +3754,16 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     } catch (e) {}
   }
   if (heroFirst && homeDie.play && !homeDie.failed) {
-    const now = () => { removeEventListener('click', now, true); removeEventListener('keydown', now, true); startBoot(); };
+    const now = e => {
+      if (booted) return;
+      // Play vs CPU and its difficulty buttons only open the dropdown, which needs no table: let that show first,
+      // then build the table just after, so an early tap doesn't wait a second for the dropdown. Anything else
+      // (Start game included) builds it first, ahead of the tap
+      if (e && e.type === 'click' && e.target.closest && e.target.closest('.cpuWrap') && !e.target.closest('#homeLvlGo')) { requestAnimationFrame(() => setTimeout(now, 0)); return; }
+      removeEventListener('click', now, true); removeEventListener('keydown', now, true);
+      const open = !$('lvlPop').hidden; startBoot();
+      if (open && $('lvlPop').hidden && !home.hidden) lvlPop(true); // starting up resets the home screen: keep the dropdown that was opened
+    };
     addEventListener('click', now, true); addEventListener('keydown', now, true);
     setTimeout(now, reduce ? 0 : homeDie.play.frames.length * 1000 / 60 + 80);
   } else startBoot();
