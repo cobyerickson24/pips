@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217230000">
+<meta name="pips-build" content="20261217233000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1356,6 +1356,11 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       bodies.forEach(b => { if (b.launchX !== undefined && ((b.position.x - b.launchX) * (b.launchDir || 1) > 0 || b.type !== CANNON.Body.DYNAMIC)) { b.collisionFilterMask = -1; delete b.launchX; } });
       netFrame(t);
       for (let i = 0; i < 5; i++) { meshes[i].position.copy(bodies[i].position); meshes[i].quaternion.copy(bodies[i].quaternion); }
+      // held dice face the rim light edge-on, so their lacquer is eased back to keep a white streak off the edge
+      if (state) for (let i = 0; i < 5; i++) {
+        const mt = meshes[i].material, hd = state.dice[i] && state.dice[i].held, cc = hd ? .45 : 1;
+        if (Math.abs(mt[0].clearcoat - cc) > .005) { const v = mt[0].clearcoat + (cc - mt[0].clearcoat) * Math.min(1, dt * 8); mt.forEach(m => { m.clearcoat = v; m.clearcoatRoughness = .12 + (1 - v) * .33; }); }
+      }
       if (flying) checkSettle(t);
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
