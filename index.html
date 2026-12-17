@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217110000">
+<meta name="pips-build" content="20261217100000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1128,10 +1128,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const HAPT = APP && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
     function buzz(kind) {
-    if (!HAPT || !settings.vibe) return; // a light tap on holding a die and on picking a box, a success buzz for a win (never dice hits)
+    if (!HAPT || !settings.vibe) return; // a tap on hold, a firmer one on scoring, a buzz for a Quint (not every dice hit)
     try {
-      if (kind === 'win') HAPT.notification({ type: 'SUCCESS' });
-      else HAPT.impact({ style: 'LIGHT' });
+      if (kind === 'pips') HAPT.notification({ type: 'SUCCESS' });
+      else HAPT.impact({ style: kind === 'score' ? 'MEDIUM' : 'LIGHT' });
     } catch (e) {}
   }
   function chime(big) {
@@ -1996,7 +1996,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // an extra Quint is a joker; say so here, since phones have no status line to explain the lit boxes
       flash(p.scores.five === 50 ? 'Quint! +100' : 'Quint!');
       if (p.scores.five !== null) setTimeout(() => { if (state.rolled && !rolling && state.players[state.cur] === p) flash('Pick a lit box'); }, 1500);
-      if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); }
+      if (p.bot) { rain(); sadTrombone(); } else { confetti(); chime(true); if (myTurn()) buzz('pips'); }
       // a first Pips (five of a kind) always belongs in the Pips box: fill it in for the player after the celebration
       if (!p.bot && myTurn() && p.scores.five === null) {
         const g = gameId;
@@ -2107,7 +2107,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const lost = !tieTop && (online() ? ranked[0].i !== net.me : state.mode === 'bot' && ranked[0].bot);
     setTimeout(() => {
       $('over').hidden = false;
-      if (lost) { rain(); sadTrombone(); } else if (tieTop) chime(false); else { confetti(); chime(true); if (state.players.length > 1 || newBest) buzz('win'); } // solo: only a new best counts as a win
+      if (lost) { rain(); sadTrombone(); } else if (tieTop) chime(false); else { confetti(); chime(true); }
       kbFocus($('overAgain'));
     }, 600);
     if (!lost && !tieTop || newBest) askReview();
