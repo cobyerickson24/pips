@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218050000">
+<meta name="pips-build" content="20261218053000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2660,11 +2660,24 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (!over() && tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; } // never so tall it pushes the Total off the card
       set(lo);
     }
-    if (flip) return; // the totals sit centered in their row, beside the Throw button
-    level(ga.slice(1), mid(sb), mid);
-    // a two-line card (CPU games: "You" over your best score) centers the word Total on your score instead
-    const lv = me.querySelector('.lv');
-    if (lv && lv.offsetParent) level([ga[0]], mid(sb), mid); else if (nm) level([ga[0]], base(nm));
+    centerTotals(tr, ga);
+  }
+  // the word Total and the totals sit centered top to bottom between the row's gold line and the bottom of the
+  // scorecard, on every phone. Glyphs are measured, not boxes: the totals use a taller, narrower font
+  function centerTotals(tr, ga) {
+    const card = tr.closest('.card'); if (!card) return;
+    const cv = document.createElement('canvas').getContext('2d');
+    const mid = el => { const cs = getComputedStyle(el); cv.font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+      const r = cv.measureText(el.textContent.trim() || '0').actualBoundingBoxAscent / 100;
+      const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:1em;vertical-align:baseline'; el.appendChild(m);
+      const q = m.getBoundingClientRect(); m.remove(); return q.bottom - r * q.height / 2; };
+    const cb = card.getBoundingClientRect(), bw = parseFloat(getComputedStyle(card).borderBottomWidth) || 0;
+    const target = (tr.getBoundingClientRect().top + cb.bottom - bw) / 2;
+    ga.forEach(el => {
+      const y0 = mid(el), d = target - y0; if (Math.abs(d) < .3 || Math.abs(d) > 40) return;
+      el.style.top = d.toFixed(1) + 'px'; // set once, see how far it moved (text-size zoom scales it), then correct
+      const moved = mid(el) - y0; if (Math.abs(moved) > .1 && moved / d > .5 && moved / d < 2) el.style.top = (d * d / moved).toFixed(1) + 'px';
+    });
   }
   function alignTotal() { // short phones, Throw beside the tray: the Total row lines up with the button
     if (document.documentElement.classList.contains('wide')) return alignTotalCard();
@@ -2685,6 +2698,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; set(m); if (!over() && tr.getBoundingClientRect().top > want) lo = m; else hi = m; if (hi - lo < .2) break; } // never so tall it pushes the Total off the card
       set(lo);
     }
+    centerTotals(tr, ga);
   }
 
   function fitSeats() {
