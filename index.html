@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217210000">
+<meta name="pips-build" content="20261217220000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -435,7 +435,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .set-h b { font-family: var(--body); letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--text); font-weight: 600; }
 .set .seg { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
 .set .seg button { font-family: var(--body); font-size: 14px; font-weight: 700; padding: 10px 4px; }
-.setNote { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.set .seg button small { font-size: 11.5px; margin-top: 3px; }
 .vol { display: flex; align-items: center; gap: 12px; }
 .vol .ghost { flex: none; min-width: 64px; }
 .vol input { flex: 1; min-width: 0; accent-color: var(--brass); height: 28px; }
@@ -569,7 +569,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div class="homeBtns">
       <button class="roll" id="hCont" hidden>Continue game<small id="hContSub"></small></button>
       <button class="hb" data-n="bot"><span><b>Play vs CPU</b><br><small>Take on the computer</small></span></button>
-      <button class="hb" data-n="online"><span><b>Play a friend online</b><br><small>Send an invite to their phone</small></span></button>
+      <button class="hb" data-n="online"><span><b>Play a friend online</b><br><small>Send an invite</small></span></button>
       <div class="hrow">
         <button class="hb" data-n="join"><b>Join</b><small>Enter a code</small></button>
         <button class="hb" data-n="2"><b>Pass &amp; play</b><small>Two on one phone</small></button>
@@ -739,9 +739,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <div class="set">
       <div class="set-h">CPU</div>
       <div class="seg" id="levelSeg" role="radiogroup" aria-label="CPU difficulty">
-        <button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Intermediate</button><button role="radio" data-v="pro">Pro</button>
+        <button role="radio" data-v="beginner">Beginner<small>Easy</small></button><button role="radio" data-v="mid">Intermediate<small>Fair game</small></button><button role="radio" data-v="pro">Pro<small>Hard to beat</small></button>
       </div>
-      <p class="setNote" id="levelNote" aria-live="polite"></p>
     </div>
     <div class="set">
       <div class="set-h">Dice</div>
@@ -947,9 +946,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const diceRough = () => settings.dice === 'ivory' ? .45 : .58;
   const DICE = {
     ivory:    { name: 'Ivory',    face: ['#fffbf3', '#f1e7d3', '#cbb995'], pip: ['#454a58', '#14161c'], one: ['#d9584a', '#8e2219'], rim: 'rgba(255,255,255,.7)' },
-    ruby:     { name: 'Red',      face: ['#a64748', '#840001', '#490001'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#c25252', '#ad1818', '#680e0e'] },
-    sapphire: { name: 'Blue',     face: ['#597191', '#193a66', '#0e2038'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,10,40,.35)', sw: ['#7e96af', '#537394', '#324559'] },
-    jade:     { name: 'Aqua',     face: ['#47898f', '#005b64', '#003237'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#5db2ac', '#279991', '#175c57'] },
+    ruby:     { name: 'Red',      face: ['#85393a', '#6a0001', '#3a0001'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(60,0,8,.35)', sw: ['#9b4242', '#8a1313', '#530b0b'] },
+    sapphire: { name: 'Blue',     face: ['#475a74', '#142e52', '#0b1a2d'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,10,40,.35)', sw: ['#65788c', '#425c76', '#283747'] },
+    jade:     { name: 'Aqua',     face: ['#396e72', '#004950', '#00282c'], pip: ['#ffffff', '#e4ddd2'], one: ['#ffffff', '#e4ddd2'], rim: 'rgba(0,40,36,.3)', sw: ['#4a8e8a', '#1f7a74', '#124a46'] },
     onyx:     { name: 'Onyx',     face: ['#1b1c20', '#0a0a0c', '#020203'], pip: ['#f6d68a', '#b0802c'], one: ['#f6d68a', '#b0802c'], rim: 'rgba(0,0,0,.45)' },
   };
   // felt colors: cloth (also the hold pockets), the glow in the middle, and the swatch in Settings (as it looks lit in the tray)
@@ -2781,15 +2780,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (performance.now() - volTick > 120) { volTick = performance.now(); hitSound('die', .6); } // preview the new level
   });
   const onPick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { fn(b.dataset.v); saveSettings(); syncSettings(); } });
-  // one line under the CPU picker saying how each level plays
-  const LEVEL_NOTE = {
-    beginner: 'Takes the most points it can see and keeps its most common number. Good for learning.',
-    mid: 'Thinks one throw ahead and goes after the upper bonus. A fair game.',
-    pro: 'Plans every throw and plays the odds on every box. Hard to beat.',
-  };
-  const levelNote = () => { $('levelNote').textContent = LEVEL_NOTE[settings.level] || ''; };
-  onPick('levelSeg', v => { settings.level = v; levelNote(); });
-  levelNote();
+  onPick('levelSeg', v => { settings.level = v; });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
   onPick('woodSw', v => { settings.wood = v; applyWood(); });
