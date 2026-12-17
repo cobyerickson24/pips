@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218053000">
+<meta name="pips-build" content="20261218060000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -242,6 +242,7 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
   .act { gap: 10px; }
   .lights { gap: 4px; } .lights i { width: 8px; height: 8px; }
   .roll { flex: 1; min-width: 0; padding: 11px 8px; font-size: 12px; white-space: nowrap; letter-spacing: .01em; }
+  .roll { margin-bottom: 2px; } /* room for its gold lip (drawn 2px under the button), so the lip, not the button, meets the bottom of the scorecard beside it */
   .msg { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; min-height: 2.8em; }
 }
 
