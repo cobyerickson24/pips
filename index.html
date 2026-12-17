@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218134500">
+<meta name="pips-build" content="20261218140000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -349,7 +349,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .panel .roll { min-width: 0; padding: 12px 24px; font-size: 14px; }
 .panel .roll, .lvlPop .roll { border-radius: 10px; } /* pop-up buttons: the same corners as the outlined buttons beside them (Throw and the home buttons keep 14px) */
-.panel .row > .ghost { padding-left: 16px; padding-right: 16px; white-space: nowrap; } /* outlined buttons next to a gold one: room either side of the words (phones had 9px) */
+.panel .row > .ghost { min-width: 100px; padding-left: 16px; padding-right: 16px; white-space: nowrap; } /* outlined buttons next to a gold one: room either side of the words (phones had 9px) */
 .invlink { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
 .invlink .ghost { flex: none; border-radius: 10px; padding: 0 14px; font-size: 13px; min-width: 72px; }
 .invlink .ghost.done { border-color: var(--brass); color: var(--brass); }
@@ -358,6 +358,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .code span { width: 44px; height: 54px; display: grid; place-items: center; border-radius: 10px; background: var(--ink); box-shadow: inset 0 0 0 1px rgba(220,171,85,.35); font-family: var(--mono); font-weight: 700; font-size: 28px; color: var(--brass); }
 .codeIn { width: 100%; font-family: var(--mono); font-weight: 700; font-size: 30px; letter-spacing: .4em; text-align: center; text-transform: uppercase; padding: 12px 0 12px .4em; margin: 0 0 12px; color: var(--brass); background: var(--ink); border: 1px solid var(--line); border-radius: 12px; }
 .codeIn:focus { outline: none; border-color: var(--brass); }
+.codeIn { caret-color: var(--brass); }
+.codeIn:placeholder-shown { caret-color: transparent; } /* no cursor blinking in the middle of the dots: the gold border shows it's ready; it appears once you type */
 .invstatus { font-size: 13px; color: var(--brass) !important; display: flex; align-items: center; gap: 8px; }
 .invstatus::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.2s ease-in-out infinite; flex: none; }
 .invstatus.err { color: var(--zero) !important; }
@@ -584,6 +586,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 .setupLvl { margin-top: -2px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px rgba(220,171,85,.35); }
 .setupLvl[hidden] { display: none; }
 #levelDlg .row { flex-wrap: nowrap; }
+#levelDlg .row > .ghost, #stats .row > .ghost { min-width: 0; } /* three across: no room for the 100px minimum; Stats' Reset stays its own size */
 #levelDlg .row > .ghost { flex: 0 0 auto; padding-left: 16px; padding-right: 16px; white-space: nowrap; } /* Cancel and Next game get room to breathe; Restart now takes the rest */
 @media (max-width: 400px) { #levelDlg .row > .ghost { padding-left: 10px; padding-right: 10px; } #levelDlg .row > .roll { padding-left: 8px; padding-right: 8px; font-size: 13px; } } /* an SE: everything still fits on one line */
 .hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
