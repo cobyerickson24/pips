@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218103000">
+<meta name="pips-build" content="20261218110000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -576,7 +576,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 .homeBtns > * { transition: opacity .16s; }
 .homeBtns.lvlOpen > :not(.cpuWrap) { opacity: .3; } /* the buttons under the open dropdown fade back */
 /* New game: the difficulty opens under vs CPU while it's selected, like the dropdown on the home screen */
-#setup .panel .lvlDesc { margin: 6px 0 0; line-height: 1.4; }
 @media (max-height: 700px) { #setup .panel { padding: 20px; } #setup .modes button { padding: 9px 14px; } #setup .panel p { margin-bottom: 12px; } }
 .setupLvl .lvlSeg button { display: block; text-align: center; padding: 10px 4px; } /* not the mode cards' layout */
 .setupLvl { margin-top: -2px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px rgba(220,171,85,.35); }
@@ -698,7 +697,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <button role="radio" aria-checked="true" data-n="bot"><b>vs CPU</b><small>Take on the computer</small></button>
       <div class="setupLvl" id="setupLvl">
         <div class="seg lvlSeg" id="setupLvlSeg" role="radiogroup" aria-label="CPU difficulty"><button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Average</button><button role="radio" data-v="pro">Pro</button></div>
-        <p class="lvlDesc" id="setupLvlDesc"></p>
       </div>
       <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Start a game and send an invite</small></button>
       <button role="radio" aria-checked="false" data-n="join"><b>Join a game</b><small>Enter a code</small></button>
@@ -836,6 +834,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <li><b>Upper section:</b> <span>add up the dice showing that number. Reach 63 for a +35 bonus.</span></li>
       <li><b>Lower section:</b> <span>three or four of a kind score the sum of all dice. Full house 25, small straight 30, large straight 40, Quint (five of a kind) 50. Chance is any sum.</span></li>
       <li><b>Extra Quint:</b> <span>+100 if you already scored 50 there. It then acts as a joker: use its upper box if open, otherwise any lower box at full value.</span></li>
+      <li><b>Against the CPU:</b> <span>Beginner is easy and good for learning. Average is a fair game. Pro plays the odds and is hard to beat. Pick one as you start a game, or in Settings.</span></li>
     </ul>
   </div>
 </div>
@@ -2908,7 +2907,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function syncLvl() {
     ['homeLvl', 'setupLvl'].forEach(k => {
       [...$(k + 'Seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === settings.level)));
-      $(k + 'Desc').textContent = LEVEL_DESC[settings.level] || '';
+      const d = $(k + 'Desc'); if (d) d.textContent = LEVEL_DESC[settings.level] || ''; // explained on the home screen and in How to play, not mid-game
     });
   }
   ['homeLvlSeg', 'setupLvlSeg'].forEach(id => $(id).addEventListener('click', e => {
