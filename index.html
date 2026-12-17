@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217190000">
+<meta name="pips-build" content="20261217200000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -219,9 +219,9 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
 .roll {
   font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .04em;
   color: #1b1e26; border: 0; border-radius: 14px; padding: 13px 28px; cursor: pointer; min-width: 150px;
-  /* matte gold: one flat brass with a thin darker edge, no shine or glow */
-  background: #d6aa5c;
-  box-shadow: 0 2px 0 #8f6d33, 0 8px 18px -8px rgba(0,0,0,.7);
+  /* near-matte gold: a barely-there gradient and a faint top highlight, a thin darker edge, no glow */
+  background: linear-gradient(180deg, #ddb267, #d2a557);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 0 #8f6d33, 0 8px 18px -8px rgba(0,0,0,.7);
   transition: transform .12s, filter .2s, opacity .2s;
 }
 @media (hover: hover) { .roll:hover:not(:disabled) { filter: brightness(1.06); } } /* phones keep hover after a tap */
@@ -496,7 +496,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   html.wide .roll { font-size: 16px; padding: 13px 8px; }
   .act { justify-content: space-between; min-width: 0; }
   .lights { flex: none; }
-  .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: 0 2px 0 #8f6d33, 0 6px 14px -8px rgba(0,0,0,.7); }
+  .roll { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; padding: 12px 8px; font-size: clamp(12.5px, 3.6vw, 15px); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 0 #8f6d33, 0 6px 14px -8px rgba(0,0,0,.7); }
   .lights i { width: 9px; height: 9px; }
   .lights { flex-direction: column-reverse; gap: 5px; } /* stacked beside the Throw button, giving it the width; they empty from the top, so the last throw is the bottom dot */
   .card { display: flex; padding: 6px 12px 6px 2px; } /* right gap keeps the score columns off the rounded edge; top gap lets the header breathe */
