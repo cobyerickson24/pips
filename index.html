@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219160000">
+<meta name="pips-build" content="20261219170000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2002,16 +2002,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       // place) is laid flat after a second, however much it jiggles
       // (only time spent nearly still counts: a die still rocking or sliding is left to settle on its own, or it
       // got snapped flat mid-motion, which looks like a random twist)
-      if (!anims[i] && topFace(i).align < 0.94) {
+      const align = topFace(i).align;
+      // propped on a wall or another die: it won't drop on its own, even when only slightly tipped (a die can't rest at
+      // 10-20 degrees on open felt), and pressed against its neighbour it jiggles, so a little shaking doesn't count as moving
+      const wall = Math.min(b.position.x - tray.x0, tray.x1 - b.position.x, b.position.z - tray.z0, tray.z1 - b.position.z) < DS * 0.9;
+      const leaning = wall || bodies.some((o, j) => j !== i && Math.hypot(o.position.x - b.position.x, o.position.z - b.position.z) < DS * 1.25);
+      if (!anims[i] && (align < 0.94 || (leaning && align < 0.985))) {
         const far = tiltSince[i] && Math.hypot(b.position.x - tiltAt[i].x, b.position.z - tiltAt[i].z) > DS * 0.8;
-        if (!tiltSince[i] || far || v > 0.35 || w > 1.2) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
-        else {
-          // propped on a wall or another die it won't drop on its own, so lay it down after half a second; out in
-          // open felt it may still roll off its edge naturally, so give it longer
-          const wall = Math.min(b.position.x - tray.x0, tray.x1 - b.position.x, b.position.z - tray.z0, tray.z1 - b.position.z) < DS * 0.9;
-          const leaning = wall || bodies.some((o, j) => j !== i && Math.hypot(o.position.x - b.position.x, o.position.z - b.position.z) < DS * 1.25);
-          if (now - tiltSince[i] > (leaning ? 500 : 1300)) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
-        }
+        const moving = leaning ? v > 0.9 || w > 3 : v > 0.35 || w > 1.2;
+        if (!tiltSince[i] || far || moving) { tiltSince[i] = now; tiltAt[i] = { x: b.position.x, z: b.position.z }; } // still travelling: start over
+        // propped: lay it down after under half a second; out in open felt it may still roll off its edge naturally, so give it longer
+        else if (now - tiltSince[i] > (leaning ? 450 : 1300)) { flatten(i); tiltSince[i] = 0; helpAt[i] = now + 400; return; }
       } else tiltSince[i] = 0;
       if (anims[i] || v > 0.25 || w > 0.8) stuckSince[i] = 0; // moving: not stuck
       if (anims[i] || v > 0.7 || w > 2 || now < helpAt[i]) return;
