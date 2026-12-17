@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219170000">
+<meta name="pips-build" content="20261219180000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -813,7 +813,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="set-h">Wood</div>
       <div class="sw" id="woodSw" role="radiogroup" aria-label="Wood"></div>
     </div>
-    <p class="setLinks"><a href="https://quintdice.com/support.html" target="_blank" rel="noopener">Help &amp; support</a> &middot; <a href="https://quintdice.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+    <p class="setLinks"><a href="mailto:support@quintdice.com" id="bugLink">Report a bug</a> &middot; <a href="https://quintdice.com/support.html" target="_blank" rel="noopener">Help &amp; support</a> &middot; <a href="https://quintdice.com/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
     <p class="setBuild" id="setBuild"></p>
   </div>
 </div>
@@ -3685,6 +3685,22 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     } catch (e) { updNote = `check failed (${(e && e.name) || 'error'}, ${clock()})`; showVer(); }
   }
   showVer();
+  // Report a bug: a new email to support with the details that help track a bug down already filled in (which
+  // version, the iPhone's iOS and screen, app or browser, the look and CPU level). The player sees all of it before sending
+  try { $('bugLink').addEventListener('click', async e => {
+    e.preventDefault();
+    let app = '';
+    try { if (APP && Capacitor.Plugins.App) { const i = await Capacitor.Plugins.App.getInfo(); app = i.version + ' (build ' + i.build + ')'; } } catch (x) {}
+    const os = navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/), dpr = Math.round(devicePixelRatio || 1);
+    const body = ['What happened?', '', '', '', 'What were you doing just before? (a game vs CPU, online, Pass & play, Solo...)', '', '', '',
+      '-- These details help find the bug --',
+      'Version: ' + (app ? app + ', ' : '') + verName(BUILD),
+      'Device: ' + (os ? 'iOS ' + os[1] + '.' + os[2] + (os[3] ? '.' + os[3] : '') : navigator.platform || 'unknown') + ', screen ' + screen.width + 'x' + screen.height + ' @' + dpr + 'x',
+      'Where: ' + (APP ? 'iPhone app' : 'browser'),
+      'Look: ' + [settings.dice + ' dice', settings.felt + ' felt', settings.wood + ' wood'].join(', ') + '; CPU ' + (LEVEL_NAME[settings.level] || settings.level),
+    ].join('\n');
+    location.href = 'mailto:support@quintdice.com?subject=' + encodeURIComponent('Quint bug report') + '&body=' + encodeURIComponent(body);
+  }); } catch (e) {}
   try { $('setBuild').addEventListener('click', () => { updNote = 'checking\u2026'; showVer(); checkForUpdate(true); }); } catch (e) {}
   setTimeout(checkForUpdate, 0);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
