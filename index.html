@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219190000">
+<meta name="pips-build" content="20261219200000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -3662,7 +3662,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const verName = b => { const m = String(b).match(/^\d{4}(\d\d)(\d\d)(\d\d)(\d\d)/); return m ? `${+m[1]}/${+m[2]} ${m[3]}:${m[4]}` : b; };
   const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   let updNote = '';
-  const showVer = () => { try { $('setBuild').textContent = 'Version ' + verName(BUILD) + (updNote ? ' \u00b7 ' + updNote : ''); } catch (e) {} };
+  let appVer = ''; // the iPhone app shows its App Store version, like "1.0 (31)", not the website's date stamp
+  const showVer = () => { try { $('setBuild').textContent = 'Version ' + (appVer || verName(BUILD)) + (updNote ? ' \u00b7 ' + updNote : ''); } catch (e) {} };
+  if (APP && Capacitor.Plugins.App) { try { Capacitor.Plugins.App.getInfo().then(i => { if (i && i.version) { appVer = i.version + ' (' + i.build + ')'; showVer(); } }).catch(() => {}); } catch (e) {} }
   async function checkForUpdate(manual) {
     if (APP || !/^https?:$/.test(location.protocol) || !BUILD || BUILD === 'dev') return; // the app updates through the App Store
     if (rolling || (online() && net.connected)) { if (manual === true) { updNote = 'try again after this throw'; showVer(); } return; } // never interrupt a throw or an online game
@@ -3701,7 +3703,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     ].join('\n');
     location.href = 'mailto:support@quintdice.com?subject=' + encodeURIComponent('Quint bug report') + '&body=' + encodeURIComponent(body);
   }); } catch (e) {}
-  try { $('setBuild').addEventListener('click', () => { updNote = 'checking\u2026'; showVer(); checkForUpdate(true); }); } catch (e) {}
+  try { $('setBuild').addEventListener('click', () => { if (APP) return; updNote = 'checking\u2026'; showVer(); checkForUpdate(true); }); } catch (e) {} // the app updates through the App Store
   setTimeout(checkForUpdate, 0);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
   addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); }); // iOS can bring the page back from memory without reloading
