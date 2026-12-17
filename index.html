@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217220000">
+<meta name="pips-build" content="20261217230000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -436,6 +436,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .set .seg { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
 .set .seg button { font-family: var(--body); font-size: 14px; font-weight: 700; padding: 10px 4px; }
 .set .seg button small { font-size: 11.5px; margin-top: 3px; }
+.setNote { margin: 8px 2px 0; font-size: 12.5px; color: var(--muted); }
 .vol { display: flex; align-items: center; gap: 12px; }
 .vol .ghost { flex: none; min-width: 64px; }
 .vol input { flex: 1; min-width: 0; accent-color: var(--brass); height: 28px; }
@@ -741,6 +742,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <div class="seg" id="levelSeg" role="radiogroup" aria-label="CPU difficulty">
         <button role="radio" data-v="beginner">Beginner<small>Easy</small></button><button role="radio" data-v="mid">Intermediate<small>Fair game</small></button><button role="radio" data-v="pro">Pro<small>Hard to beat</small></button>
       </div>
+      <p class="setNote" id="levelNote" hidden>Applies from your next game.</p>
     </div>
     <div class="set">
       <div class="set-h">Dice</div>
@@ -983,6 +985,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       : Array.from({ length: +mode }, (_, i) => mk('Player ' + (i + 1), 'P' + (i + 1), false));
     return {
       mode: String(mode), players,
+      level: mode === 'bot' ? settings.level : undefined, // the CPU's difficulty is fixed for the whole game
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       cur: 0, first: 0, round: 1, rollsLeft: 3, rolled: false, over: false, last: null,
       dice: Array.from({ length: 5 }, () => ({ v: rnd6(), held: false })),
@@ -2284,7 +2287,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // Difficulty (Settings): Pro plays as below. Intermediate ignores the bonus odds (it just likes three of a
   // number in the upper boxes) and only plans one throw ahead. Beginner takes the most points it can see and
   // keeps whichever number it has most of.
-  const botLevel = () => settings.level;
+  const botLevel = () => (state && state.level) || settings.level; // a game keeps the level it started with
   function catValue(p, id, s) {
     const roundsLeft = CATS.filter(c => p.scores[c.id] === null).length;
     const cat = CATS.find(c => c.id === id);
@@ -2760,7 +2763,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('volume').value = Math.round(settings.volume * 100); $('volume').disabled = muted;
     $('volVal').textContent = muted ? 'Off' : Math.round(settings.volume * 100) + '%';
     const pick = (id, v) => [...$(id).children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
-    pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
+    pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); levelNote(); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
   }
   // Menu button: opens the small list; any choice, a tap elsewhere or Escape closes it
   const menu = $('menu'), menuBtn = $('menuBtn');
@@ -2780,7 +2783,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (performance.now() - volTick > 120) { volTick = performance.now(); hitSound('die', .6); } // preview the new level
   });
   const onPick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { fn(b.dataset.v); saveSettings(); syncSettings(); } });
-  onPick('levelSeg', v => { settings.level = v; });
+  // mid-game against the CPU, a new level waits for the next game (so a win can't come from easing off halfway)
+  function levelNote() { let show = false; try { show = !!(state && state.mode === 'bot' && state.level && settings.level !== state.level && inProgress()); } catch (e) {} $('levelNote').hidden = !show; } // hoisted: render() can run before inProgress exists
+  onPick('levelSeg', v => { settings.level = v; levelNote(); });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
   onPick('woodSw', v => { settings.wood = v; applyWood(); });
