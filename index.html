@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218093000">
+<meta name="pips-build" content="20261218100000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -561,6 +561,23 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 @media (hover: hover) { .hb:hover { border-color: var(--brass-deep); background: rgba(220,171,85,.06); } }
 .hb.lead { border-color: rgba(220,171,85,.55); background: rgba(220,171,85,.08); }
 .hb.lead b { color: var(--brass); }
+.cpuWrap { position: relative; }
+.hb::after { transition: transform .2s; }
+.hb[aria-expanded="true"] { border-color: var(--brass-deep); }
+.hb[aria-expanded="true"]::after { transform: rotate(90deg); }
+/* the CPU difficulty dropdown on the home screen: it opens over the buttons below, so the home screen doesn't reflow */
+.lvlPop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; padding: 12px; border-radius: 14px; background: var(--lacquer);
+  box-shadow: inset 0 0 0 1px rgba(220,171,85,.35), 0 24px 44px -14px rgba(0,0,0,.85); animation: lvlIn .16s ease-out; }
+@keyframes lvlIn { from { opacity: 0; transform: translateY(-4px); } }
+.lvlSeg { margin: 0 !important; grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
+.lvlSeg button { font-family: var(--body); font-size: 14px; font-weight: 700; padding: 10px 4px; color: var(--text); }
+.lvlDesc { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; min-height: 1.4em; line-height: 1.4; }
+.lvlPop .roll { width: 100%; margin-top: 10px; padding: 12px 16px; }
+.homeBtns > * { transition: opacity .16s; }
+.homeBtns.lvlOpen > :not(.cpuWrap) { opacity: .3; } /* the buttons under the open dropdown fade back */
+#seg.modes { margin-bottom: 12px; }
+.setupLvl { margin-bottom: 20px; }
+.setupLvl[hidden] { display: none; }
 .hrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hrow .hb { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
 .hrow .hb::after { display: none; }
@@ -578,7 +595,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     <h1 class="homeT">Quint<span>.</span></h1>
     <div class="homeBtns">
       <button class="roll" id="hCont" hidden>Continue game<small id="hContSub"></small></button>
-      <button class="hb" data-n="bot"><span><b>Play vs CPU</b><br><small>Take on the computer</small></span></button>
+      <div class="cpuWrap">
+        <button class="hb" data-n="bot" aria-expanded="false" aria-controls="lvlPop"><span><b>Play vs CPU</b><br><small>Take on the computer</small></span></button>
+        <div class="lvlPop" id="lvlPop" hidden>
+          <div class="seg lvlSeg" id="homeLvlSeg" role="radiogroup" aria-label="CPU difficulty"><button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Average</button><button role="radio" data-v="pro">Pro</button></div>
+          <p class="lvlDesc" id="homeLvlDesc"></p>
+          <button class="roll" id="homeLvlGo">Start game</button>
+        </div>
+      </div>
       <button class="hb" data-n="online"><span><b>Play a friend online</b><br><small>Send an invite</small></span></button>
       <div class="hrow">
         <button class="hb" data-n="join"><b>Join</b><small>Enter a code</small></button>
@@ -673,6 +697,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       <button role="radio" aria-checked="false" data-n="join"><b>Join a game</b><small>Enter the code from a friend&#x2019;s screen</small></button>
       <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; Play</b><small>Two players take turns on this phone</small></button>
       <button role="radio" aria-checked="false" data-n="1"><b>Solo</b><small>Practice on your own and chase a high score</small></button>
+    </div>
+    <div class="setupLvl" id="setupLvl">
+      <div class="seg lvlSeg" id="setupLvlSeg" role="radiogroup" aria-label="CPU difficulty"><button role="radio" data-v="beginner">Beginner</button><button role="radio" data-v="mid">Average</button><button role="radio" data-v="pro">Pro</button></div>
+      <p class="lvlDesc" id="setupLvlDesc"></p>
     </div>
     <div class="row">
       <button class="ghost" id="setupCancel">Keep playing</button>
@@ -769,29 +797,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   </div>
 </div>
 
-<div class="veil" id="firstLvl" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="firstLvlTitle">
-    <h3 id="firstLvlTitle">Choose a difficulty</h3>
-    <p>You can change it any time in Settings.</p>
-    <div class="seg modes" id="firstLvlSeg" role="radiogroup" aria-label="CPU difficulty">
-      <button role="radio" aria-checked="false" data-v="beginner"><b>Beginner</b><small>Easy. Good for learning the game</small></button>
-      <button role="radio" aria-checked="true" data-v="mid"><b>Average</b><small>A fair game</small></button>
-      <button role="radio" aria-checked="false" data-v="pro"><b>Pro</b><small>Plays the odds. Hard to beat</small></button>
-    </div>
-    <div class="row">
-      <button class="ghost" id="firstLvlCancel">Cancel</button>
-      <button class="roll" id="firstLvlGo">Start game</button>
-    </div>
-  </div>
-</div>
-
 <div class="veil" id="levelDlg" hidden>
   <div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="levelTitle">
     <h3 id="levelTitle">Change difficulty?</h3>
     <p id="levelText"></p>
     <div class="row">
       <button class="ghost" id="levelNo">Cancel</button>
-      <button class="roll" id="levelYes">Change</button>
+      <button class="ghost" id="levelYes">Next game</button>
+      <button class="roll" id="levelNow">Restart now</button>
     </div>
   </div>
 </div>
@@ -979,6 +992,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const settings = Object.assign({ vibe: true, volume: 0.8, text: 'm', level: 'mid', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
   const saveSettings = () => store.set('pips-settings', settings);
   const LEVEL_NAME = { beginner: 'Beginner', mid: 'Average', pro: 'Pro' };
+  const LEVEL_DESC = { beginner: 'Easy. Good for learning the game', mid: 'A fair game', pro: 'Plays the odds. Hard to beat' };
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   // colored dice are a softer, satin finish: on a dark face a glossy highlight reads as a big white glare
   const diceRough = () => settings.dice === 'ivory' ? .45 : .58;
@@ -2813,7 +2827,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   addEventListener('keydown', () => { usingKeys = true; }, true);
   addEventListener('pointerdown', () => { usingKeys = false; }, true);
   function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
-  const anyOpen = () => document.body.classList.contains('at-home') || !$('leaveDlg').hidden || !$('levelDlg').hidden || !$('firstLvl').hidden || !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  const anyOpen = () => document.body.classList.contains('at-home') || !$('leaveDlg').hidden || !$('levelDlg').hidden || !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
   $('rollBtn').addEventListener('click', () => doThrow());
   $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
@@ -2852,7 +2866,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('volume').value = Math.round(settings.volume * 100); $('volume').disabled = muted;
     $('volVal').textContent = muted ? 'Off' : Math.round(settings.volume * 100) + '%';
     const pick = (id, v) => [...$(id).children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
-    pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
+    syncLvl(); pick('vibeSeg', settings.vibe ? 'on' : 'off'); pick('levelSeg', settings.level); pick('diceSw', settings.dice); pick('feltSw', settings.felt); pick('woodSw', settings.wood);
   }
   // Menu button: opens the small list; any choice, a tap elsewhere or Escape closes it
   const menu = $('menu'), menuBtn = $('menuBtn');
@@ -2881,22 +2895,31 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (state && state.mode === 'bot' && state.level && v !== state.level && inProgress()) {
       levelPending = v;
       $('levelTitle').textContent = `Change to ${LEVEL_NAME[v]}?`;
-      $('levelText').textContent = `This game stays on ${LEVEL_NAME[state.level]}. ${LEVEL_NAME[v]} starts with your next game.`;
+      $('levelText').textContent = `This game is on ${LEVEL_NAME[state.level]}. Restart now on ${LEVEL_NAME[v]} (this game ends), or switch from your next game.`;
       $('levelDlg').hidden = false; kbFocus($('levelNo')); return;
     }
     settings.level = v; settings.levelSet = true; saveSettings(); syncSettings();
   });
-  // the first game against the CPU asks for a difficulty; after that it's remembered and lives in Settings
-  let firstPick = 'mid';
-  function markFirst() { [...$('firstLvlSeg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === firstPick))); }
-  $('firstLvlSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; firstPick = b.dataset.v; markFirst(); buzz('tap'); });
-  $('firstLvlGo').addEventListener('click', () => {
-    settings.level = firstPick; settings.levelSet = true; saveSettings(); syncSettings();
-    $('firstLvl').hidden = true; begin('bot');
-  });
-  $('firstLvlCancel').addEventListener('click', () => { $('firstLvl').hidden = true; });
+  // the CPU's difficulty is picked as a game starts: a dropdown under Play vs CPU on the home screen, and a row
+  // under vs CPU in New game. It's remembered, and Settings has it too
+  function syncLvl() {
+    ['homeLvl', 'setupLvl'].forEach(k => {
+      [...$(k + 'Seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === settings.level)));
+      $(k + 'Desc').textContent = LEVEL_DESC[settings.level] || '';
+    });
+  }
+  ['homeLvlSeg', 'setupLvlSeg'].forEach(id => $(id).addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    settings.level = b.dataset.v; settings.levelSet = true; saveSettings(); syncSettings(); buzz('tap');
+  }));
   $('levelNo').addEventListener('click', () => { $('levelDlg').hidden = true; levelPending = null; });
   $('levelYes').addEventListener('click', () => { $('levelDlg').hidden = true; if (levelPending) { settings.level = levelPending; settings.levelSet = true; saveSettings(); syncSettings(); } levelPending = null; });
+  // or start over now at the new level (the dialog says the game in progress ends)
+  $('levelNow').addEventListener('click', () => {
+    $('levelDlg').hidden = true; $('settings').hidden = true;
+    if (levelPending) { settings.level = levelPending; settings.levelSet = true; saveSettings(); syncSettings(); }
+    levelPending = null; begin('bot');
+  });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
   onPick('woodSw', v => { settings.wood = v; applyWood(); });
@@ -2919,7 +2942,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('setupCancel').textContent = state.over ? 'Close' : 'Keep playing';
     $('setup').hidden = false; kbFocus($('setupGo'));
   }
-  function syncSeg() { [...$('seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.n === String(pickN)))); $('setupGo').textContent = pickN === 'join' ? 'Next' : 'Start game'; }
+  function syncSeg() { [...$('seg').children].forEach(b => b.setAttribute('aria-checked', String(b.dataset.n === String(pickN)))); $('setupGo').textContent = pickN === 'join' ? 'Next' : 'Start game'; $('setupLvl').hidden = pickN !== 'bot'; syncLvl(); }
   $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pickN = b.dataset.n; syncSeg(); } });
   $('newBtn').addEventListener('click', openSetup);
   $('modeBtn').addEventListener('click', openSetup);
@@ -2930,7 +2953,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const n = pickN; confirmLeave(() => begin(n), n === 'online' ? 'Leave game' : 'New game');
   });
   function begin(n) {
-    if (n === 'bot' && !settings.levelSet) { firstPick = settings.level; markFirst(); $('firstLvl').hidden = false; kbFocus($('firstLvlSeg').querySelector(`[data-v="${firstPick}"]`)); return; }
     hideHome();
     if (n === 'online') { hostGame(); return; }
     store.set('pips-mode', n); leaveOnline(); startGame(n);
@@ -3083,7 +3105,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (cont) $('hContSub').textContent = modeName() + ' \u00b7 Round ' + state.round + ' of 13';
     home.querySelector('.hb[data-n="bot"]').classList.toggle('lead', !cont);
     home.classList.remove('out'); home.hidden = false; document.body.classList.add('at-home');
-    home.scrollTop = 0; homeDieStart();
+    home.scrollTop = 0; lvlPop(false); homeDieStart();
   }
   function hideHome() {
     if (home.hidden) return;
@@ -3091,8 +3113,18 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     clearTimeout(homeT); homeT = setTimeout(() => { home.hidden = true; home.classList.remove('out'); }, 260);
   }
   $('hCont').addEventListener('click', () => { hideHome(); if (isBot()) setTimeout(botTurn, 400); });
+  // Play vs CPU opens a small dropdown to pick the difficulty, then Start game
+  const cpuBtn = home.querySelector('.hb[data-n="bot"]');
+  function lvlPop(open) {
+    $('lvlPop').hidden = !open; cpuBtn.setAttribute('aria-expanded', String(open)); home.querySelector('.homeBtns').classList.toggle('lvlOpen', open);
+    if (open) { syncLvl(); kbFocus($('homeLvlGo')); }
+  }
+  $('homeLvlGo').addEventListener('click', () => { lvlPop(false); confirmLeave(() => begin('bot'), 'New game'); });
+  document.addEventListener('pointerdown', e => { if (!$('lvlPop').hidden && !e.target.closest('.cpuWrap')) lvlPop(false); });
   home.querySelectorAll('.hb').forEach(b => b.addEventListener('click', () => {
     const n = b.dataset.n;
+    if (n === 'bot') { lvlPop($('lvlPop').hidden); return; }
+    lvlPop(false);
     if (n === 'join') { openJoin(); return; }
     confirmLeave(() => begin(n), 'New game');
   }));
@@ -3160,7 +3192,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg', 'leaveDlg', 'levelDlg', 'firstLvl'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg', 'leaveDlg', 'levelDlg'].forEach(id => $(id).hidden = true); lvlPop(false); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
