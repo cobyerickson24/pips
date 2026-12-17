@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218040000">
+<meta name="pips-build" content="20261218050000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -161,6 +161,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } .seat .av svg { width: 20px; height: 20px; } }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+html.seat-short .seat .nm .lv { display: none; }
 .seat .nm .lv { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 /* short scores sit further in from the edge; each extra digit moves the number's right edge out a little */
@@ -2662,7 +2663,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (flip) return; // the totals sit centered in their row, beside the Throw button
     level(ga.slice(1), mid(sb), mid);
     // a two-line card (CPU games: "You" over your best score) centers the word Total on your score instead
-    if (me.querySelector('.lv')) level([ga[0]], mid(sb), mid); else if (nm) level([ga[0]], base(nm));
+    const lv = me.querySelector('.lv');
+    if (lv && lv.offsetParent) level([ga[0]], mid(sb), mid); else if (nm) level([ga[0]], base(nm));
   }
   function alignTotal() { // short phones, Throw beside the tray: the Total row lines up with the button
     if (document.documentElement.classList.contains('wide')) return alignTotalCard();
@@ -2687,7 +2689,18 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 
   function fitSeats() {
     document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
-    document.querySelectorAll('.seat .nm .lv').forEach(el => fitLine(el, 9.5));
+    // the cards' second line (CPU games: the CPU's level, your best score) only shows on phones wide enough for it with
+    // a 3-digit score beside it; smaller phones keep the one-line cards, so nothing pops in or out mid-game
+    const lvs = [...document.querySelectorAll('.seat .nm .lv')], app = document.documentElement;
+    app.classList.remove('seat-short');
+    const tooNarrow = lvs.some(el => {
+      const b = el.closest('.who').querySelector('b'), bt = b.textContent, bd = b.dataset.d, lt = el.textContent;
+      b.textContent = '300'; b.dataset.d = '3'; el.textContent = 'First game'; el.style.removeProperty('font-size');
+      const f = parseFloat(getComputedStyle(el).fontSize), over = el.clientWidth && el.scrollWidth * Math.max(10, f - 1.5) / f > el.clientWidth + 1;
+      b.textContent = bt; b.dataset.d = bd; el.textContent = lt; return over;
+    });
+    if (tooNarrow) { app.classList.add('seat-short'); document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true)); }
+    else lvs.forEach(el => fitLine(el, 10));
   }
   addEventListener('resize', () => { fitMsg($('msg')); fitSeats(); fitSheet(); });
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitSeats(); fitSheet(); });
