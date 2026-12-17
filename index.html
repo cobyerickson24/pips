@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218150000">
+<meta name="pips-build" content="20261218170000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1147,7 +1147,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   });
   addEventListener('pagehide', releaseAudio);
   // Real dice recordings (sounds/, MIT, from the 3D Dice project): plastic dice hitting each other, dice on
-  // the wooden rail, and dice landing on felt. Loaded on the first sound, played with volume set by how hard
+  // the wooden rail, and dice landing on felt. Loaded as a game starts (or on the first sound), played with volume set by how hard
   // the die hit, a small random pitch change so repeats don't sound identical, and panned to where it hit.
   const SFX = { die: 15, wood: 7, felt: 6 }, sfx = {};
   let sfxLoading = false;
@@ -1155,10 +1155,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (sfxLoading || !ac) return;
     sfxLoading = true;
     const decode = buf => new Promise((res, rej) => { const r = ac.decodeAudioData(buf, res, rej); if (r && r.then) r.then(res, rej); });
-    Object.entries(SFX).forEach(([kind, count]) => {
-      sfx[kind] = [];
-      for (let k = 1; k <= count; k++) fetch('sounds/' + kind + k + '.mp3').then(r => r.arrayBuffer()).then(decode).then(b => sfx[kind].push(b)).catch(() => {});
-    });
+    // a couple at a time, not all 28 at once, so loading never competes with a throw for the phone's attention
+    const todo = [];
+    Object.entries(SFX).forEach(([kind, count]) => { sfx[kind] = []; for (let k = 1; k <= count; k++) todo.push([kind, k]); });
+    todo.sort((a, b) => a[1] - b[1]); // one of each kind first, so every kind has a sound early
+    const next = () => { const job = todo.shift(); if (!job) return; const [kind, k] = job;
+      fetch('sounds/' + kind + k + '.mp3').then(r => r.arrayBuffer()).then(decode).then(b => sfx[kind].push(b)).catch(() => {}).then(next); };
+    next(); next();
   }
   // kind: 'die', 'wood' or 'felt'; level 0..1; pan -1..1. Returns false if the recordings aren't ready yet.
   function hitSound(kind, level, pan = 0, delay = 0) {
@@ -1630,7 +1633,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (!trayLights.length || !state) return;
     const n = state.over ? 0 : state.rollsLeft;
     trayLights.forEach((g, k) => { const on = k < n, u = g.userData;
-      if (u.lamp.material.map !== lightTex[on ? 'on' : 'off']) { u.lamp.material.map = lightTex[on ? 'on' : 'off']; u.lamp.material.needsUpdate = true; } u.glow.material.opacity = on ? 0.4 : 0; });
+      u.lit.material.opacity = on ? 1 : 0; u.glow.material.opacity = on ? 0.4 : 0; });
     if (n !== trayLightsLit) { trayLightsLit = n; if (renderer) renderer.render(scene, camera); }
   }
   function buildTray(t) {
@@ -1682,10 +1685,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       if (!lightTex) lightTex = { on: trayLightTexture(true), off: trayLightTexture(false) };
       for (let k = 0; k < 3; k++) {
         const g = new THREE.Group(); g.position.set(0, 0.086, (k - 1) * 0.62);
-        const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59), new THREE.MeshBasicMaterial({ map: lightTex.off, transparent: true, toneMapped: false }));
+        // the unlit lamp, with the lit one drawn over it and faded in or out: both are drawn from the start, so turning
+        // a light off on the first throw doesn't have to send a new picture to the graphics chip mid-throw
+        const lampMesh = tex => new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.59), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+        const lamp = lampMesh(lightTex.off), lit = lampMesh(lightTex.on);
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), new THREE.MeshBasicMaterial({ map: glowTex, color: srgb(0xf59a34), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-        [lamp, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.003; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
-        g.userData = { lamp, glow }; trayGroup.add(g); trayLights.push(g);
+        [lamp, lit, glow].forEach((m, n) => { m.rotation.x = -Math.PI / 2; m.position.y = n * 0.0015; m.material.depthWrite = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2 - n; m.material.polygonOffsetUnits = -4 - 4 * n; m.renderOrder = 2 + n; g.add(m); });
+        g.userData = { lamp, lit, glow }; trayGroup.add(g); trayLights.push(g);
       }
       placeTrayLights(); setTrayLights();
     }
@@ -3131,6 +3137,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function hideHome() {
     if (home.hidden) return;
     document.body.classList.remove('at-home'); home.classList.add('out');
+    audio(); // start sound and load the dice recordings now, so the first throw doesn't do it mid-animation
     clearTimeout(homeT); homeT = setTimeout(() => { home.hidden = true; home.classList.remove('out'); }, 260);
   }
   $('hCont').addEventListener('click', () => { hideHome(); if (isBot()) setTimeout(botTurn, 400); });
