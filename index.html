@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218141500">
+<meta name="pips-build" content="20261218143000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -989,6 +989,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const locked = () => isBot() || remoteTurn() || pipsAuto;
   const attr = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const nameOf = i => online() ? (i === net.me ? 'You' : 'Opponent') : state.players[i].bot ? 'CPU' : state.players[i].name;
+  let seatAbbr = false; // pass & play cards say P1, P2 on narrower phones (fitSeats)
   const shortOf = i => online() ? (i === net.me ? 'You' : 'Opp') : state.players[i].short;
   // player card icons: a robot for the CPU, a person (outline, open at the bottom) for everyone else
   const ICON_LINE = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
@@ -1618,7 +1619,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     g.save(); g.beginPath(); g.arc(c, c, hr, 0, 7); g.clip();
     const fl = g.createRadialGradient(c + hr * .15, c + hr * .2, hr * .1, c, c, hr); fl.addColorStop(0, '#3a2414'); fl.addColorStop(1, '#170c05'); g.fillStyle = fl; g.fillRect(0, 0, P, P);
     g.globalAlpha = .9; g.lineWidth = hr * .5; g.strokeStyle = '#0a0502'; g.beginPath(); g.arc(c + hr * .18, c + hr * .22, hr * 1.12, 0, 7); g.stroke(); g.restore();
-    g.lineWidth = Math.max(2, hr * .07); g.strokeStyle = 'rgba(255,226,180,.38)'; g.beginPath(); g.arc(c, c, hr, -0.2, Math.PI * .75); g.stroke();
+    g.lineWidth = Math.max(2, hr * .07); g.strokeStyle = 'rgba(214,158,92,.16)'; g.beginPath(); g.arc(c, c, hr, -0.2, Math.PI * .75); g.stroke(); // the hole's lit lip: a faint warm wood edge (white read as a smear on the brass)
     g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(c, c, hr, Math.PI * .85, Math.PI * 1.75); g.stroke();
     const br = g.createLinearGradient(c - R * 1.12, c - R * 1.12, c + R * 1.12, c + R * 1.12); br.addColorStop(0, '#f2d690'); br.addColorStop(.5, '#a87a2a'); br.addColorStop(1, '#4e340e');
     g.strokeStyle = br; g.lineWidth = R * .2; g.beginPath(); g.arc(c, c, R * 1.02, 0, 7); g.stroke(); // brass bezel
@@ -2509,7 +2510,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     $('board').hidden = !multi;
     const seat = i => {
       const pl = state.players[i], on = i === state.cur && !state.over;
-      const name = nameOf(i);
+      const name = seatAbbr && !online() && !pl.bot ? shortOf(i) : nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'You' : name + '\u2019s turn'; // "You" all game: the gold outline already says it's your turn, and the label never changes size or flips at 100
       return `<div class="who ${on ? 'cur' : ''}${state.mode === 'bot' ? ' two' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${state.mode !== 'bot' ? '' : `<small class="lv">${pl.bot ? LEVEL_NAME[state.level || settings.level] || '' : best === null ? 'First game' : 'Best ' + best}</small>`}</span><b data-d="${String(tots[i]).length}">${tots[i]}</b></div>`;
     };
@@ -2749,6 +2750,20 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   }
 
   function fitSeats() {
+    // pass & play: on phones where "Player 1" beside a 3-digit score would have to shrink a lot, the cards say "P1"
+    // instead, like the scorecard's columns. Decided by that worst case (not the score now), so it never flips mid-game
+    if (state && !online() && +state.mode > 1) {
+      const el = document.querySelector('.seat .nm span'), b = el && el.closest('.who').querySelector('b');
+      if (el && b && el.clientWidth) {
+        const t = el.textContent, bt = b.textContent, bd = b.dataset.d;
+        el.style.removeProperty('font-size'); el.textContent = 'Player 4'; b.textContent = '300'; b.dataset.d = '3';
+        const cw = el.clientWidth, f = parseFloat(getComputedStyle(el).fontSize);
+        el.style.display = 'inline-block'; el.style.maxWidth = 'none'; const own = el.getBoundingClientRect().width; el.style.removeProperty('display'); el.style.removeProperty('max-width');
+        el.textContent = t; b.textContent = bt; b.dataset.d = bd;
+        const abbr = own > 0 && f * (cw - 4) / own < 11.5;
+        if (abbr !== seatAbbr) { seatAbbr = abbr; render(); return; } // render() runs fitSeats again
+      }
+    } else seatAbbr = false;
     document.querySelectorAll('.seat .nm span').forEach(el => fitLine(el, 10, true));
     // the cards' second line (CPU games: the CPU's level, your best score) only shows on phones wide enough for it with
     // a 3-digit score beside it; smaller phones keep the one-line cards, so nothing pops in or out mid-game
