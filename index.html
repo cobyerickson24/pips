@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218290000">
+<meta name="pips-build" content="20261219090000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -3284,14 +3284,16 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // The online game is kept on the phone too, so closing the app (or the phone killing it in the background)
   // doesn't lose it: reopening the app rejoins the same game room and picks up where it left off.
   const ONLINE_KEY = 'pips-online', ONLINE_MAX_AGE = 12 * 3600e3;
+  // Only a game the friend actually joined is kept: an invite nobody answered isn't a game to come back to
+  // (reopening the app into an empty room, still "Waiting for opponent", made it look stuck online).
   function saveOnline() {
-    if (!online() || !net.code) return;
+    if (!online() || !net.code || !net.met) return;
     if (state.over) { store.set(ONLINE_KEY, null); return; }
-    store.set(ONLINE_KEY, { code: net.code, me: net.me, state, at: Date.now() });
+    store.set(ONLINE_KEY, { code: net.code, me: net.me, state, at: Date.now(), met: true });
   }
   function savedOnline() {
     const o = store.get(ONLINE_KEY, null);
-    if (!o || !/^[A-Z0-9]{5}$/.test(o.code || '') || !(o.me === 0 || o.me === 1) || !o.state || o.state.mode !== 'online' || o.state.over || !Array.isArray(o.state.dice)) return null;
+    if (!o || !/^[A-Z0-9]{5}$/.test(o.code || '') || !(o.me === 0 || o.me === 1) || !o.state || o.state.mode !== 'online' || o.state.over || !Array.isArray(o.state.dice) || !o.met) return null;
     return Date.now() - (o.at || 0) < ONLINE_MAX_AGE ? o : null;
   }
   // A phone that is closed or loses Wi-Fi often vanishes without saying goodbye, so both sides send a small
@@ -3330,7 +3332,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const c = net.conn, p = net.peer;
     if (c && net.connected) { try { c.send({ t: 'bye' }); } catch (e) {} }
     setTimeout(() => { try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {} }, c && net.connected ? 300 : 0);
-    Object.assign(net, { peer: null, conn: null, connected: false, code: null, me: 0, resuming: false, left: false });
+    Object.assign(net, { peer: null, conn: null, connected: false, met: false, code: null, me: 0, resuming: false, left: false });
     store.set(ONLINE_KEY, null);
     if (location.search.includes('join=')) history.replaceState(null, '', location.pathname);
   }
@@ -3349,7 +3351,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }, 12000);
     c.on('open', () => {
       clearTimeout(slow);
-      net.connected = true; net.left = false; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
+      net.connected = true; net.met = true; net.left = false; net.lastRecv = performance.now(); clearTimeout(net.retry); net.retry = null;
       if (net.me === 0) { $('invite').hidden = true; flash(state.round === 1 && state.cur === 0 && !state.rolled ? 'You throw first' : "They're back"); chime(false); }
       else send({ t: 'hello', state, a: myStageA(), v: NET_V });
       render();
@@ -3700,6 +3702,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (resume && (!join || join.toUpperCase() === resume.code)) {
       if (join) history.replaceState(null, '', location.pathname);
       home.hidden = true;
+      net.met = true; // a game both phones were in: keep saving it while they reconnect
       if (resume.me === 0) resumeHost(resume); else joinGame(resume.code, resume.state);
       return;
     }
