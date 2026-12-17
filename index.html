@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218010000">
+<meta name="pips-build" content="20261218013000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -161,6 +161,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 360px) { .seat .who { gap: 6px; padding-left: 6px !important; } .seat .av { width: 31px; height: 31px; font-size: 7.5px; } .seat .av svg { width: 20px; height: 20px; } }
 .seat .nm { flex: 1; min-width: 0; }
 .seat .nm span { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.seat .nm .lv { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .seat .who b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
 /* short scores sit further in from the edge; each extra digit moves the number's right edge out a little */
 .seat .who b { padding-right: 9px; }
@@ -759,6 +760,21 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   </div>
 </div>
 
+<div class="veil" id="firstLvl" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="firstLvlTitle">
+    <h3 id="firstLvlTitle">Choose a difficulty</h3>
+    <p>You can change it any time in Settings.</p>
+    <div class="seg modes" id="firstLvlSeg" role="group" aria-label="CPU difficulty">
+      <button data-v="beginner"><b>Beginner</b><small>Easy. Good for learning the game</small></button>
+      <button data-v="mid"><b>Intermediate</b><small>A fair game</small></button>
+      <button data-v="pro"><b>Pro</b><small>Plays the odds. Hard to beat</small></button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="firstLvlCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <div class="veil" id="levelDlg" hidden>
   <div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="levelTitle">
     <h3 id="levelTitle">Change difficulty?</h3>
@@ -952,6 +968,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const phoneW = (() => { try { return Math.min(screen.width, screen.height); } catch (e) { return 0; } })();
   const settings = Object.assign({ vibe: true, volume: 0.8, text: 'm', level: 'mid', dice: 'ivory', felt: 'navy' }, store.get('pips-settings', {}));
   const saveSettings = () => store.set('pips-settings', settings);
+  const LEVEL_NAME = { beginner: 'Beginner', mid: 'Intermediate', pro: 'Pro' };
   // dice colors (sw: the swatch in Settings, the exact chosen color; face is darker so it looks that color under the tray lights): face gradient (light, mid, edge), pip gradient, the 1 pip, and the soft rim drawn under each pip
   // colored dice are a softer, satin finish: on a dark face a glossy highlight reads as a big white glare
   const diceRough = () => settings.dice === 'ivory' ? .45 : .58;
@@ -2445,7 +2462,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const pl = state.players[i], on = i === state.cur && !state.over;
       const name = nameOf(i);
       const label = !on || pl.bot || (online() && i !== net.me) ? name : name === 'You' ? 'You' : name + '\u2019s turn'; // "You" all game: the gold outline already says it's your turn, and the label never changes size or flips at 100
-      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span></span><b data-d="${String(tots[i]).length}">${tots[i]}</b></div>`;
+      return `<div class="who ${on ? 'cur' : ''}"><span class="av${online() && i !== net.me ? ' opp' : ''}" aria-hidden="true">${iconOf(i)}</span><span class="nm"><span${label !== name ? ` data-alt="${attr(name)}"` : ''}>${label}</span>${pl.bot && state.mode === 'bot' ? `<small class="lv">${LEVEL_NAME[state.level || settings.level] || ''}</small>` : ''}</span><b data-d="${String(tots[i]).length}">${tots[i]}</b></div>`;
     };
     const meIdx = online() ? net.me : 0;
     $('seatTop').innerHTML = state.players.map((_, i) => i).filter(i => i !== meIdx).map(seat).join('');
@@ -2739,7 +2756,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   addEventListener('keydown', () => { usingKeys = true; }, true);
   addEventListener('pointerdown', () => { usingKeys = false; }, true);
   function kbFocus(el) { if (usingKeys && el) el.focus({ preventScroll: true }); }
-  const anyOpen = () => document.body.classList.contains('at-home') || !$('leaveDlg').hidden || !$('levelDlg').hidden || !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
+  const anyOpen = () => document.body.classList.contains('at-home') || !$('leaveDlg').hidden || !$('levelDlg').hidden || !$('firstLvl').hidden || !$('joinDlg').hidden || !$('settings').hidden || !$('setup').hidden || !$('over').hidden || !$('rules').hidden || !$('invite').hidden || !$('stats').hidden;
   $('rollBtn').addEventListener('click', () => doThrow());
   $('readout').addEventListener('click', e => { const b = e.target.closest('.rd'); if (b) toggleHold(+b.dataset.i); });
   $('readout').addEventListener('mouseover', e => { const b = e.target.closest('.rd'); if (has3D && b) meshes.forEach((m, i) => m.material.forEach(mt => mt.emissiveIntensity = i === +b.dataset.i ? 0.3 : (hintIdx.includes(i) ? 0.45 : 0))); });
@@ -2800,7 +2817,6 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const onPick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { fn(b.dataset.v); saveSettings(); syncSettings(); } });
   // mid-game against the CPU, a new level waits for the next game (so a win can't come from easing off halfway)
   // the CPU's level is fixed for a game, so changing it mid-game asks first and takes effect from the next game
-  const LEVEL_NAME = { beginner: 'Beginner', mid: 'Intermediate', pro: 'Pro' };
   let levelPending = null;
   $('levelSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === settings.level) return;
@@ -2811,10 +2827,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       $('levelText').textContent = `This game stays on ${LEVEL_NAME[state.level]}. ${LEVEL_NAME[v]} starts with your next game.`;
       $('levelDlg').hidden = false; kbFocus($('levelNo')); return;
     }
-    settings.level = v; saveSettings(); syncSettings();
+    settings.level = v; settings.levelSet = true; saveSettings(); syncSettings();
   });
+  // the first game against the CPU asks for a difficulty; after that it's remembered and lives in Settings
+  $('firstLvlSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    settings.level = b.dataset.v; settings.levelSet = true; saveSettings(); syncSettings();
+    $('firstLvl').hidden = true; buzz('tap'); begin('bot');
+  });
+  $('firstLvlCancel').addEventListener('click', () => { $('firstLvl').hidden = true; });
   $('levelNo').addEventListener('click', () => { $('levelDlg').hidden = true; levelPending = null; });
-  $('levelYes').addEventListener('click', () => { $('levelDlg').hidden = true; if (levelPending) { settings.level = levelPending; saveSettings(); syncSettings(); } levelPending = null; });
+  $('levelYes').addEventListener('click', () => { $('levelDlg').hidden = true; if (levelPending) { settings.level = levelPending; settings.levelSet = true; saveSettings(); syncSettings(); } levelPending = null; });
   onPick('diceSw', v => { settings.dice = v; applyLook(); });
   onPick('feltSw', v => { settings.felt = v; applyLook(); });
   onPick('woodSw', v => { settings.wood = v; applyWood(); });
@@ -2848,6 +2871,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const n = pickN; confirmLeave(() => begin(n), n === 'online' ? 'Leave game' : 'New game');
   });
   function begin(n) {
+    if (n === 'bot' && !settings.levelSet) { $('firstLvl').hidden = false; kbFocus($('firstLvlSeg').querySelector('[data-v="mid"]')); return; }
     hideHome();
     if (n === 'online') { hostGame(); return; }
     store.set('pips-mode', n); leaveOnline(); startGame(n);
@@ -3077,7 +3101,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   $('overView').addEventListener('click', () => { $('over').hidden = true; }); // look over the final card
   document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v && v.id !== 'over' && v.id !== 'invite') v.hidden = true; }));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg', 'leaveDlg', 'levelDlg'].forEach(id => $(id).hidden = true); return; }
+    if (e.key === 'Escape') { showMenu(false); ['setup', 'rules', 'stats', 'settings', 'joinDlg', 'leaveDlg', 'levelDlg', 'firstLvl'].forEach(id => $(id).hidden = true); return; }
     if (anyOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target.tagName;
     if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'INPUT')) return;
