@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219090000">
+<meta name="pips-build" content="20261219100000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2169,7 +2169,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     } else {
       kind = tie ? 'tie' : youWon ? 'win' : 'loss';
       const winName = ranked[0].i === meI && state.mode !== '2' ? 'You' : ranked[0].name;
-      title = tie ? 'Tie game' : online() ? (youWon ? 'You win!' : 'They win') : state.mode === 'bot' ? (youWon ? 'You win!' : 'CPU wins') : winName + ' wins!';
+      title = tie ? 'Tie game' : online() || state.mode === 'bot' ? (youWon ? 'You win!' : 'You lose') : winName + ' wins!';
       const gap = top - ranked[1].t;
       const sub = tie ? 'Both on ' + top + '.' : 'By ' + gap + (gap === 1 ? ' point.' : ' points.');
       // two players: side by side, you on the left; more (pass and play): a ranked list
