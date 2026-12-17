@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218133000">
+<meta name="pips-build" content="20261218134500">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -349,6 +349,7 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .panel .roll { min-width: 0; padding: 12px 24px; font-size: 14px; }
 .panel .roll, .lvlPop .roll { border-radius: 10px; } /* pop-up buttons: the same corners as the outlined buttons beside them (Throw and the home buttons keep 14px) */
+.panel .row > .ghost { padding-left: 16px; padding-right: 16px; white-space: nowrap; } /* outlined buttons next to a gold one: room either side of the words (phones had 9px) */
 .invlink { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
 .invlink .ghost { flex: none; border-radius: 10px; padding: 0 14px; font-size: 13px; min-width: 72px; }
 .invlink .ghost.done { border-color: var(--brass); color: var(--brass); }
