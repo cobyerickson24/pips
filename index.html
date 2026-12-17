@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219120000">
+<meta name="pips-build" content="20261219130000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -393,7 +393,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .panel .stats-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .trend { margin: 0 0 16px; } .trend svg { display: block; width: 100%; height: 74px; overflow: visible; }
 .trend .tb { fill: rgba(220,171,85,.32); } .trend .tb.hi { fill: var(--brass); } .trend .avg { stroke: rgba(235,229,216,.5); stroke-width: 1; stroke-dasharray: 3 3; }
-.trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
+.trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); } .trend .hiLab { fill: var(--brass); font-weight: 700; }
+.trend { padding-top: 8px; } /* room for the best score's number above the tallest bar */
 .recent { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 5px; }
 .recent li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.03); font-size: 13px; }
 .recent i { font-style: normal; font-family: var(--mono); font-weight: 700; font-size: 11px; text-align: center; border-radius: 6px; padding: 2px 0; background: rgba(255,255,255,.06); color: var(--muted); }
@@ -2302,10 +2303,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const g = list.slice(0, 20).reverse(); if (g.length < 3) return '';
       const W = 300, H = 60, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s));
       const y = v => H - v / top * H;
+      // the best score's number sits above its bar (the latest one, if two tie); the avg label moves to the left end if they'd meet
+      const hiI = g.map(x => x.s).lastIndexOf(hi), hiX = hiI * bw + bw / 2, avgLeft = hiX > W - 56;
       return `<p class="stats-h">Last ${g.length} scores</p><div class="trend"><svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="Last ${g.length} scores, from ${g[0].s} to ${g[g.length - 1].s}, average ${Math.round(av)}">
         ${g.map((x, i) => `<rect class="tb${x.s === hi ? ' hi' : ''}" x="${(i * bw + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
         <line class="avg" x1="0" x2="${W}" y1="${y(av).toFixed(1)}" y2="${y(av).toFixed(1)}"/>
-        <text class="lab" x="${W}" y="${(y(av) - 3).toFixed(1)}" text-anchor="end">avg ${Math.round(av)}</text>
+        <text class="lab" x="${avgLeft ? 0 : W}" y="${(y(av) - 3).toFixed(1)}" text-anchor="${avgLeft ? 'start' : 'end'}">avg ${Math.round(av)}</text>
+        <text class="lab hiLab" x="${hiX.toFixed(1)}" y="${(y(hi) - 4).toFixed(1)}" text-anchor="middle">${hi}</text>
         <text class="lab" x="0" y="${H + 11}">older</text><text class="lab" x="${W}" y="${H + 11}" text-anchor="end">latest</text></svg></div>`;
     };
     const days = s.days.cur ? (() => { const t = new Date(), k = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(), y = new Date(t); y.setDate(t.getDate() - 1);
