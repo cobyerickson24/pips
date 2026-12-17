@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219110000">
+<meta name="pips-build" content="20261219120000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1330,7 +1330,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0e141c);
     scene.fog = new THREE.Fog(0x0e141c, 22, 40);
-    camera = new THREE.PerspectiveCamera(36, 4 / 3, 0.1, 100);
+    camera = new THREE.PerspectiveCamera(36, 4 / 3, 1, 100); // near plane at 1, not 0.1: the camera is never that close to anything, and it makes close-together surfaces much easier to tell apart
 
     scene.add(new THREE.HemisphereLight(0xffe6c8, 0x2a2c34, 0.85));
     const key = new THREE.DirectionalLight(0xffd9a8, 0.95);
@@ -1376,6 +1376,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       stripe.rotation.x = -Math.PI / 2; stripe.position.y = 0.0835;
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.084;
+      // the pocket sits a hair above the wood shelf: on iPhone the graphics chip can't always tell two surfaces that
+      // close apart, and the wood showed through in patches. These say "always draw over the wood", like the throw lights
+      [pocket, edge, stripe, glow].forEach((m, n) => { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -1 - n; m.material.polygonOffsetUnits = -2 - 2 * n; });
       slot.add(pocket, edge, stripe, glow); slot.userData = { edge, glow };
       scene.add(slot); rings.push(slot);
     }
