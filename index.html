@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218113000">
+<meta name="pips-build" content="20261218120000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -530,7 +530,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   /* phone scorecard text sizes (these win over the general rules above) */
   .lab b { font-size: 12px; letter-spacing: -.01em; }
   #sheet td.v { font-size: 16px; }
-  #sheet .pot { height: var(--poth, 30px); margin: -6px 0; font-size: 15px; border-radius: 7px; max-width: 36px; vertical-align: middle; } /* the negative margin keeps a score chip from making its row taller (the scorecard jumped each time they appeared); its height is sized to the row in fitSheet */
+  #sheet .pot { display: block; height: var(--poth, 30px); margin: -6.65px auto -5.35px; font-size: 15px; border-radius: 7px; max-width: 36px; } /* a block, so the cell centers it in the row (inline, it sat on the text baseline, 3px low); half a pixel up for the divider line at the row's bottom */ /* the negative margin keeps a score chip from making its row taller (the scorecard jumped each time they appeared); its height is sized to the row in fitSheet */
   #sheet tr.sub td:first-child { font-size: 11.5px; }
   #sheet tr.sub td.v { font-size: 13.5px; }
 }
@@ -577,7 +577,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 .homeBtns > * { transition: opacity .16s; }
 .homeBtns.lvlOpen > :not(.cpuWrap) { opacity: .3; } /* the buttons under the open dropdown fade back */
 /* New game: the difficulty opens under vs CPU while it's selected, like the dropdown on the home screen */
-@media (max-height: 700px) { #setup .panel { padding: 20px; } #setup .modes button { padding: 9px 14px; } #setup .panel p { margin-bottom: 12px; } }
+@media (max-height: 700px) { #setup .panel { padding: 20px; } #setup .modes > button { padding: 9px 14px; } #setup .panel p { margin-bottom: 12px; } }
 .setupLvl .lvlSeg button { display: block; text-align: center; padding: 10px 4px; } /* not the mode cards' layout */
 .setupLvl { margin-top: -2px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px rgba(220,171,85,.35); }
 .setupLvl[hidden] { display: none; }
