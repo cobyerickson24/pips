@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261217130000">
+<meta name="pips-build" content="20261217150000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -226,6 +226,8 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
 @media (hover: hover) { .roll:hover:not(:disabled) { filter: brightness(1.06); } } /* phones keep hover after a tap */
 .roll:active:not(:disabled) { transform: translateY(2px); }
 .roll:disabled { cursor: default; opacity: .38; filter: saturate(.5); }
+/* the Throw button is ivory, like the dice; the other gold buttons stay brass */
+#rollBtn { color: #1b1e26; background: linear-gradient(180deg, #f1e7d3, #dccfb4); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 0 #96876a, 0 8px 18px -8px rgba(0,0,0,.7); }
 .msg { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; min-height: 1.5em; line-height: 1.5; }
 .msg strong { color: var(--brass); font-weight: 700; }
 .keys { font-size: 11px; color: #5c6a7b; margin-top: 4px; font-family: var(--mono); }
