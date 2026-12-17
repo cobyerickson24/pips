@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218030000">
+<meta name="pips-build" content="20261218033000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2661,7 +2661,8 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }
     if (flip) return; // the totals sit centered in their row, beside the Throw button
     level(ga.slice(1), mid(sb), mid);
-    if (nm) level([ga[0]], base(nm));
+    // a two-line card (CPU games: "You" over your best score) centers the word Total on your score instead
+    if (me.querySelector('.lv')) level([ga[0]], mid(sb), mid); else if (nm) level([ga[0]], base(nm));
   }
   function alignTotal() { // short phones, Throw beside the tray: the Total row lines up with the button
     if (document.documentElement.classList.contains('wide')) return alignTotalCard();
