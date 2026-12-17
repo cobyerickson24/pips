@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218080000">
+<meta name="pips-build" content="20261218090000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -181,7 +181,7 @@ html.seat-short .seat .nm .lv { display: none; }
   box-shadow: inset 0 0 0 1px rgba(220,171,85,.25), 0 30px 60px -30px rgba(0,0,0,.8);
   user-select: none; -webkit-user-select: none;
 }
-.stage canvas { display: block; width: 100%; height: 100%; }
+.stage canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* fit() sets the exact size in px; out of the flow, so the canvas never sizes the play area */
 @media (max-width: 880px) { .stage { aspect-ratio: auto; flex: 1; min-height: 180px; border-radius: 12px; } }
 .nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); }
 .banner {
@@ -232,6 +232,7 @@ html.woodlights .act .lights { display: none; } /* phones: the lights are in the
   transition: transform .12s, filter .2s, opacity .2s;
 }
 @media (hover: hover) { .roll:hover:not(:disabled) { filter: brightness(1.06); } } /* phones keep hover after a tap */
+.roll .rl { display: block; height: 1.25em; line-height: 1.25em; white-space: nowrap; }
 .roll:active:not(:disabled) { transform: translateY(2px); }
 .roll:disabled { cursor: default; opacity: .38; filter: saturate(.5); }
 .msg { color: var(--muted); font-size: 13.5px; margin: 12px 0 0; min-height: 1.5em; line-height: 1.5; }
@@ -640,7 +641,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         <div class="readout" id="readout" role="group" aria-label="Dice: tap one to hold it"></div>
         <div class="act">
           <div class="lights" id="lights" aria-label="Rolls left"><i></i><i></i><i></i></div>
-          <button class="roll" id="rollBtn">Throw</button>
+          <button class="roll" id="rollBtn"><span class="rl">Throw</span></button>
         </div>
       </div>
       <p class="msg" id="msg" aria-live="polite"></p>
@@ -1701,13 +1702,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const w = stage.clientWidth, h = stage.clientHeight;
     const key = w + 'x' + h + (online() ? ':online' + trayA() : '') + (wantTopRow() ? ':top' : '');
     if (!w || !h || key === lastFit) return; // nothing changed: don't touch the canvas
-    // the play area's height is fractional (612.5px, say) and clientHeight rounds it, so tiny layout differences on
-    // iPhone flipped it between 612 and 613 on a throw or hold; each refit moved the tray's bottom shelf a pixel. A
-    // 1px change is ignored (the canvas stretches to fill the play area anyway); a real resize is always 2px or more
+    // in the iOS app the play area's height wobbled by a pixel or two on a throw or hold, and each refit (or the canvas
+    // stretching to fill) nudged the tray. The canvas has a fixed size in px now, so a change of 2px or less is ignored:
+    // the play area just clips or uncovers a sliver of the empty shelf below the tray. A real resize is bigger than that
     const tail = k => k.replace(/^\d+x\d+/, '');
-    if (lastFit && tail(lastFit) === tail(key) && Math.abs(w - fitW) <= 1 && Math.abs(h - fitH) <= 1) return;
+    if (lastFit && tail(lastFit) === tail(key) && Math.abs(w - fitW) <= 2 && Math.abs(h - fitH) <= 2) return;
     lastFit = key; fitW = w; fitH = h; logTray('fit ' + key + ' s' + (state && state.seq || 0));
-    renderer.setSize(w, h, false);
+    renderer.setSize(w, h, true);
     const a = w / h;
     camera.aspect = a;
     portrait = a < 0.85;
@@ -2504,7 +2505,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const rb = $('rollBtn');
     const allHeld = state.rolled && state.dice.every(d => d.held); // nothing left to throw: tap a held die to free it
     rb.disabled = !state.over && (rolling || state.rollsLeft === 0 || allHeld || locked());
-    rb.textContent = state.over ? 'Play again' : p.bot ? 'CPU\u2019s turn' : remoteTurn() ? (net.connected ? 'Their turn' : 'Waiting\u2026') : rolling ? 'Rolling\u2026' : state.rollsLeft === 0 || allHeld ? 'Pick a box' : state.rolled ? 'Throw again' : 'Throw';
+    { const label = state.over ? 'Play again' : p.bot ? 'CPU\u2019s turn' : remoteTurn() ? (net.connected ? 'Their turn' : 'Waiting\u2026') : rolling ? 'Rolling\u2026' : state.rollsLeft === 0 || allHeld ? 'Pick a box' : state.rolled ? 'Throw again' : 'Throw'; if (rb.textContent !== label) rb.innerHTML = `<span class="rl">${label}</span>`; } // a fixed-height line: a label's … or ’ from a fallback font can't make the button taller (it squeezed the tray above by 2px on every throw)
 
     const showVals = state.rolled && !rolling;
     $('readout').innerHTML = readoutOrder().map(i => [state.dice[i], i]).map(([d, i]) =>
