@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Quint: a five-dice scoring game with 3D physics dice. Play solo, against the computer, or pass-and-play.">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218140000">
+<meta name="pips-build" content="20261218141500">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -709,7 +709,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       </div>
       <button role="radio" aria-checked="false" data-n="online"><b>Online</b><small>Start a game and send an invite</small></button>
       <button role="radio" aria-checked="false" data-n="join"><b>Join a game</b><small>Enter a code</small></button>
-      <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; Play</b><small>Share one phone</small></button>
+      <button role="radio" aria-checked="false" data-n="2"><b>Pass &amp; play</b><small>Share one phone</small></button>
       <button role="radio" aria-checked="false" data-n="1"><b>Solo</b><small>Chase a high score</small></button>
     </div>
     <div class="row">
@@ -2141,7 +2141,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const ranked = state.players.map((p, i) => ({ name: nameOf(i), i, bot: p.bot, t: totals(p).total })).sort((a, b) => b.t - a.t);
     const top = ranked[0].t;
     const humanTop = online() ? totals(state.players[net.me]).total : Math.max(...ranked.filter(r => !r.bot).map(r => r.t));
-    const newBest = best === null || humanTop > best;
+    const newBest = ['bot', '1', 'online'].includes(state.mode) && (best === null || humanTop > best); // pass & play has no single "you": it never sets your best
     if (newBest) { best = humanTop; store.set('pips-best', best); }
     recordGame();
     // the result screen: a big headline, the margin, and the scores side by side (the winner in brass)
@@ -2503,7 +2503,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const p = state.players[state.cur], multi = state.players.length > 1;
     $('who').innerHTML = state.over ? 'Final card' : p.bot ? "<em>CPU</em>'s turn" : online() ? (myTurn() ? 'Your turn' : "<em>Opponent</em>'s turn") : multi && state.mode !== 'bot' ? `<em>${p.name}</em>'s turn` : 'Your turn';
     $('round').textContent = state.round;
-    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs CPU' : state.mode === '1' ? 'Solo' : 'Pass & Play';
+    $('modeBtn').textContent = online() ? (net.connected ? 'Online' : 'Online \u00b7 offline') : state.mode === 'bot' ? 'vs CPU' : state.mode === '1' ? 'Solo' : 'Pass & play';
     $('modeBtn').title = 'Change mode (starts a new game)';
     const tots = state.players.map(pl => totals(pl).total), lead = Math.max(...tots);
     $('board').hidden = !multi;
