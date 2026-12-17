@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219213000">
+<meta name="pips-build" content="20261219214000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1884,18 +1884,22 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     downInfo = { x: e.clientX, y: e.clientY, die: hit ? hit.object.userData.i : nearDie(e) };
   }
   // a tap just beside a die still picks it: the dice are smaller than a comfortable finger target (Apple asks for
-  // 44 points), so a miss within 22 points of a die's center goes to the closest one. A die off on its own gets a
-  // wider reach, up to 48 points, as long as the tap is at least twice as close to it as to any other die, so a tap
-  // near the outlier at the bottom of the tray counts but a tap between two dice never guesses.
+  // 44 points), so a miss within 22 points of a die's center goes to the closest one. A die off on its own also takes
+  // a tap up to 18 points past its edge, about where a fingertip still touches it, as long as the tap is at least
+  // twice as close to it as to any other die, so a tap between two dice never guesses.
   function nearDie(e) {
-    const r = stage.getBoundingClientRect(), v = new THREE.Vector3();
-    let best = -1, bd = Infinity, second = Infinity;
+    const r = stage.getBoundingClientRect(), v = new THREE.Vector3(), toPx = () => [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+    let best = -1, bd = Infinity, second = Infinity, half = 0;
     meshes.forEach((m, i) => {
       v.setFromMatrixPosition(m.matrixWorld).project(camera);
-      const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY);
-      if (d < bd) { second = bd; bd = d; best = i; } else if (d < second) second = d;
+      const [x, y] = toPx(), d = Math.hypot(x - e.clientX, y - e.clientY);
+      if (d < bd) {
+        second = bd; bd = d; best = i;
+        v.setFromMatrixPosition(m.matrixWorld).add(new THREE.Vector3(DS / 2, 0, 0).applyQuaternion(camera.quaternion)).project(camera);
+        const [x2, y2] = toPx(); half = Math.hypot(x2 - x, y2 - y);
+      } else if (d < second) second = d;
     });
-    return bd < 22 || (bd < 48 && bd * 2 <= second) ? best : -1;
+    return bd < 22 || (bd < half + 18 && bd * 2 <= second) ? best : -1;
   }
   function onMove(e) {
     if (!has3D || !raycaster) return;
