@@ -1250,6 +1250,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   let flying = false, flyT0 = 0, calm = 0, nudges = 0;
   let downInfo = null;
 
+  // pip layout on the 256px face: the corner pips sit PIP_D from the center, and pipR(n) is a pip's radius
+  let PIP_D = 64;
+  const pipR = n => n === 1 ? 41 : 25.5; // 15% bigger than before, so a roll reads at a glance; still real-dice proportions
+  const pipXY = k => [128 + ((k - 1) % 3 - 1) * PIP_D, 128 + (Math.floor((k - 1) / 3) - 1) * PIP_D];
   function faceTexture(n, look = settings.dice) {
     const th = DICE[look];
     const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -1260,8 +1264,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     grd.addColorStop(0, look === 'ivory' ? th.face[0] : mix(th.face[0], th.face[1], .25)); grd.addColorStop(.65, th.face[1]); grd.addColorStop(1, th.face[2]);
     g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
     PIPS[n].forEach(k => {
-      const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64;
-      const r = n === 1 ? 41 : 25.5; // 15% bigger than before, so a roll reads at a glance; still real-dice proportions
+      const [x, y] = pipXY(k), r = pipR(n);
       g.beginPath(); g.arc(x, y + 2, r, 0, 7); g.fillStyle = th.rim; g.fill();
       const pg = g.createRadialGradient(x - r * .3, y - r * .35, 1, x, y, r), col = n === 1 ? th.one : th.pip;
       pg.addColorStop(0, col[0]); pg.addColorStop(1, col[1]);
@@ -1275,7 +1278,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function pipBump(n) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
-    PIPS[n].forEach(k => { const x = 64 + ((k - 1) % 3) * 64, y = 64 + Math.floor((k - 1) / 3) * 64, r = (n === 1 ? 36 : 22) * 1.05;
+    PIPS[n].forEach(k => { const [x, y] = pipXY(k), r = pipR(n) * 1.05;
       const rg = g.createRadialGradient(x, y, r * .2, x, y, r); rg.addColorStop(0, '#000'); rg.addColorStop(.8, '#222'); rg.addColorStop(1, '#fff');
       g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
     return new THREE.CanvasTexture(c);
