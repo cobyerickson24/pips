@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220102000">
+<meta name="pips-build" content="20261220110000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1251,7 +1251,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   let downInfo = null;
 
   // pip layout on the 256px face: the corner pips sit PIP_D from the center, and pipR(n) is a pip's radius
-  let PIP_D = 64;
+  const PIP_D = 60; // pulled in from 64 when the pips got bigger, so the corner pips clear the rounded edges
   const pipR = n => n === 1 ? 41 : 25.5; // 15% bigger than before, so a roll reads at a glance; still real-dice proportions
   const pipXY = k => [128 + ((k - 1) % 3 - 1) * PIP_D, 128 + (Math.floor((k - 1) / 3) - 1) * PIP_D];
   function faceTexture(n, look = settings.dice) {
