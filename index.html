@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220150000">
+<meta name="pips-build" content="20261220153000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -394,7 +394,8 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .panel .stats-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .trend { margin: 0 0 16px; } .trend svg { display: block; width: 100%; height: 74px; overflow: visible; }
 .trend .tb { fill: rgba(220,171,85,.32); } .trend .tb.hi { fill: var(--brass); } .trend .avg { stroke: rgba(235,229,216,.5); stroke-width: 1; stroke-dasharray: 3 3; }
-.trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
+.trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); } .trend .lab.best { fill: var(--brass); }
+.panel .trendh { display: flex; justify-content: space-between; align-items: center; } .trendh .avgk i { display: inline-block; width: 14px; border-top: 1px dashed rgba(235,229,216,.5); margin-right: 6px; vertical-align: middle; }
 .lvbars { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
 .lvbars li { display: grid; grid-template-columns: 70px minmax(0, 1fr) calc(var(--rw, 4ch) + 2px); align-items: center; gap: 10px; font-size: 13.5px; }
 .lvbars .bar { display: flex; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); }
@@ -2346,13 +2347,17 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     // the last 20 scores as bars, oldest on the left, with the average as a dashed line and the best bar lit (only the most recent one if tied)
     const trend = list => {
       const g = list.slice(0, 20).reverse(); if (g.length < 3) return '';
-      const W = 300, H = 60, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s)), hiI = g.map(x => x.s).lastIndexOf(hi); // one gold bar: a tied best lights only the latest
-      const y = v => H - v / top * H;
-      return `<p class="stats-h">Last ${g.length} scores</p><div class="trend"><svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="Last ${g.length} scores, from ${g[0].s} to ${g[g.length - 1].s}, average ${Math.round(av)}">
-        ${g.map((x, i) => `<rect class="tb${i === hiI ? ' hi' : ''}" x="${(i * bw + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
+      const W = 300, H = 60, HEAD = 13, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s)), hiI = g.map(x => x.s).lastIndexOf(hi); // one gold bar: a tied best lights only the latest
+      // bars fill from the right, so the newest always sits over "latest"; the top HEAD units stay clear for the
+      // "best" label, so even a record score's label stays inside the chart, under the "Last N scores" heading
+      const y = v => H - v / top * (H - HEAD), bx = i => (20 - g.length + i) * bw, tw = t => t.length * 5.7; // label width at 9.5px mono
+      const bestT = 'best ' + hi, bX = Math.min(W - tw(bestT) / 2, Math.max(tw(bestT) / 2, bx(hiI) + bw / 2)), bY = y(hi) - 4;
+      // the average's label lives in the heading row, so it can never run into a bar or the "best" label
+      return `<p class="stats-h trendh"><span>Last ${g.length} scores</span><span class="avgk"><i aria-hidden="true"></i>avg ${Math.round(av)}</span></p><div class="trend"><svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="Last ${g.length} scores, from ${g[0].s} to ${g[g.length - 1].s}, average ${Math.round(av)}, best ${hi}">
+        ${g.map((x, i) => `<rect class="tb${i === hiI ? ' hi' : ''}" x="${(bx(i) + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
         <line class="avg" x1="0" x2="${W}" y1="${y(av).toFixed(1)}" y2="${y(av).toFixed(1)}"/>
-        <text class="lab" x="${W}" y="${(y(av) - 3).toFixed(1)}" text-anchor="end">avg ${Math.round(av)}</text>
-        <text class="lab" x="0" y="${H + 11}">older</text><text class="lab" x="${W}" y="${H + 11}" text-anchor="end">latest</text></svg></div>`;
+        <text class="lab best" x="${bX.toFixed(1)}" y="${bY.toFixed(1)}" text-anchor="middle">${bestT}</text>
+        <text class="lab" x="${Math.min(bx(0), W - tw('latest') - tw('older') - 12)}" y="${H + 11}">older</text><text class="lab" x="${W}" y="${H + 11}" text-anchor="end">latest</text></svg></div>`;
     };
     const days = s.days.cur ? (() => { const t = new Date(), k = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(), y = new Date(t); y.setDate(t.getDate() - 1);
       const live = s.days.last === k || s.days.last === y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate(); return (live ? s.days.cur : 0) + ' now \u00b7 ' + s.days.best + ' best'; })() : '\u2014';
