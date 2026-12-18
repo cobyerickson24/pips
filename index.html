@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220155000">
+<meta name="pips-build" content="20261220160000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -493,6 +493,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
 /* phones 390pt wide or more (every recent iPhone but the mini and SE): there's room for bigger text */
 @media (min-width: 390px) and (max-width: 880px) {
   html[data-text="m"] .sheet, html[data-text="m"] .seat { zoom: 1.16; }
+  html[data-text="m"] #seatBottom { margin-top: calc(8px / 1.16); } /* the card's zoom scales its margin too: this keeps the gap above it 8pt, the same as below it */
   html[data-text="m"] .layout, html[data-text="m"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.07fr); }
   html[data-text="l"] .sheet, html[data-text="l"] .seat { zoom: 1.16; }
   html[data-text="l"] .layout, html[data-text="l"] .top { grid-template-columns: minmax(0, 1fr) minmax(150px, 1.12fr); }
