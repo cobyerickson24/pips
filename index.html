@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220120000">
+<meta name="pips-build" content="20261220130000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2109,6 +2109,9 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     if (trayPending && renderer) { buildTray(trayPending); trayPending = null; keepDiceInside(); lastFit = ''; fit(); }
     if (Math.max(...counts(vals())) === 5) {
       const p = state.players[state.cur];
+      // the Quint! achievement says "Roll five of a kind": earn it on the roll itself, not only once a finished game
+      // has 50 in the Quint box (an unfinished game, or a Quint scored elsewhere, used to never count)
+      if (!p.bot && myTurn() && ['bot', '1', 'online'].includes(state.mode)) { store.set('quint-rolled', true); if (gcOn) gcAchievements({}); }
       // an extra Quint is a joker; say so here, since phones have no status line to explain the lit boxes
       flash(p.scores.five === 50 ? 'Quint! +100' : 'Quint!');
       if (p.scores.five !== null) setTimeout(() => { if (state.rolled && !rolling && state.players[state.cur] === p) flash('Pick a lit box'); }, 1500);
@@ -2292,7 +2295,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   function gcAchievements(g) {
     const s = stats, c = s.cpu, got = (id, yes, pct) => { if (yes || pct) gcCall('unlockAchievement', { achievementID: 'quint.ach.' + id, percent: yes ? 100 : Math.min(99, pct) }); };
     got('first_game', s.games >= 1);
-    got('first_quint', s.fives >= 1);
+    got('first_quint', s.fives >= 1 || store.get('quint-rolled', false));
     got('joker', g.joker);
     got('upper_bonus', s.bonus >= 1);
     got('score_250', s.high >= 250); got('score_300', s.high >= 300); got('score_350', s.high >= 350);
