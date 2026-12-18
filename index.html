@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261218200000">
+<meta name="pips-build" content="20261220160000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -28,13 +28,14 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/quint-die-192.png">
 <link rel="manifest" href="/manifest.webmanifest?v=4">
 <style>
-/* page shell */
+/* page shell (on claude.ai the host adds this; on GitHub Pages the page carries it itself) */
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; }
 [hidden] { display: none !important; }
 html, body, button, .stage { touch-action: manipulation; } /* no double-tap zoom anywhere */
 </style>
 <title>Quint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600&display=swap">
@@ -3825,12 +3826,14 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     confirmLeave(() => { $('invite').hidden = true; hideHome(); leaveOnline(); joinGame(code); }, 'Join game');
   }
   if (APP && Capacitor.Plugins.App) { try { Capacitor.Plugins.App.addListener('appUrlOpen', e => e && e.url && openJoinLink(e.url)); } catch (e) {} }
+  window.claude?.hot?.snapshot?.(() => ({ state }));
+  const hot = window.claude?.hot;
   let booted = false;
-  const startBoot = () => { if (booted) return; booted = true; boot({}); };
+  const startBoot = () => { if (booted) return; booted = true; hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}); };
   // Opening to the home screen: roll the home dice in first, and build the game table (about a second of work that
   // stalls the page) once that first throw has landed, while the dice rest. A tap before then builds it straight away,
   // ahead of whatever the tap does.
-  const heroFirst = has3D && !home.hidden && !new URLSearchParams(location.search).get('join') && !savedOnline();
+  const heroFirst = !hot?.ready && has3D && !home.hidden && !new URLSearchParams(location.search).get('join') && !savedOnline();
   if (heroFirst) {
     try {
       if (!FACE_N.length) FACE_N = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a => new THREE.Vector3(a[0], a[1], a[2]));
