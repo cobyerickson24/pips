@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220110000">
+<meta name="pips-build" content="20261220120000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1248,7 +1248,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   const lastHit = [0,0,0,0,0];
   const anims = [null,null,null,null,null];
   let flying = false, flyT0 = 0, calm = 0, nudges = 0;
-  let downInfo = null;
+  let downInfo = null, lateTap = null;
 
   // pip layout on the 256px face: the corner pips sit PIP_D from the center, and pipR(n) is a pip's radius
   const PIP_D = 60; // pulled in from 64 when the pips got bigger, so the corner pips clear the rounded edges
@@ -1892,9 +1892,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     downInfo = { x: e.clientX, y: e.clientY, die: hit ? hit.object.userData.i : nearDie(e) };
   }
   // a tap just beside a die still picks it: the dice are smaller than a comfortable finger target (Apple asks for
-  // 44 points), so a miss within 22 points of a die's center goes to the closest one. A die off on its own also takes
-  // a tap up to 24 points past its edge, about where the side of a fingertip still touches it, as long as the tap is at least
-  // twice as close to it as to any other die, so a tap between two dice never guesses.
+  // 44 points), so a miss within 22 points of a die's center goes to the closest one. Further out, up to 28 points
+  // past a die's edge, a tap still counts if it is clearly closer to that die (by a quarter) than to any other, so
+  // a tap right between two dice never guesses. Tested on recorded throws with simulated finger error: this catches
+  // most taps that used to do nothing on dice near each other, with no more taps landing on the wrong die.
   function nearDie(e) {
     const r = stage.getBoundingClientRect(), v = new THREE.Vector3(), toPx = () => [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
     let best = -1, bd = Infinity, second = Infinity, half = 0;
@@ -1907,7 +1908,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         const [x2, y2] = toPx(); half = Math.hypot(x2 - x, y2 - y);
       } else if (d < second) second = d;
     });
-    return bd < 22 || (bd < half + 24 && bd * 2 <= second) ? best : -1;
+    return bd < 22 || (bd < half + 28 && bd * 1.25 <= second) ? best : -1;
   }
   function onMove(e) {
     if (!has3D || !raycaster) return;
@@ -1916,7 +1917,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     stage.style.cursor = over ? 'pointer' : '';
   }
   function onUp(e) {
-    if (downInfo && downInfo.die >= 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 10) toggleHold(downInfo.die);
+    if (downInfo && downInfo.die >= 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 10) {
+      const i = downInfo.die, b = bodies[i];
+      // the dice can look still a moment before the game is sure they've stopped: a tap on a die that has all but
+      // stopped is kept and applied once they settle, instead of being lost
+      if (rolling && !state.dice[i].held && b && b.velocity.length() < 0.6 && b.angularVelocity.length() < 1.5) lateTap = { i, t: performance.now() };
+      else toggleHold(i);
+    }
     downInfo = null;
   }
   // phone tray throw: dice come in off the shelf at the bottom, a touch softer than a full-strength throw, so most stop
@@ -2118,6 +2125,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     }
     render();
     if (online() && myTurn()) { sendDice(); sync(); }
+    if (lateTap) { const { i, t } = lateTap; lateTap = null; if (performance.now() - t < 2500 && !state.dice[i].held) toggleHold(i); }
     settleWaiters.splice(0).forEach(f => f());
   }
   function flatThrow() { // fallback when WebGL is unavailable
