@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261219215000">
+<meta name="pips-build" content="20261220100000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -395,6 +395,11 @@ tr.cat.pick .pot { opacity: 1; background: var(--brass); color: #1d1505; border-
 .trend { margin: 0 0 16px; } .trend svg { display: block; width: 100%; height: 74px; overflow: visible; }
 .trend .tb { fill: rgba(220,171,85,.32); } .trend .tb.hi { fill: var(--brass); } .trend .avg { stroke: rgba(235,229,216,.5); stroke-width: 1; stroke-dasharray: 3 3; }
 .trend .lab { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
+.lvbars { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.lvbars li { display: grid; grid-template-columns: 70px minmax(0, 1fr) calc(var(--rw, 4ch) + 2px); align-items: center; gap: 10px; font-size: 13.5px; }
+.lvbars .bar { display: flex; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); }
+.lvbars .bar i { display: block; } .lvbars .bar .w { background: var(--brass); } .lvbars .bar .t { background: rgba(235,229,216,.35); } .lvbars .bar .l { background: rgba(210,122,102,.55); }
+.lvbars b { font-family: var(--mono); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .recent { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 5px; }
 .recent li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.03); font-size: 13px; }
 .recent i { font-style: normal; font-family: var(--mono); font-weight: 700; font-size: 11px; text-align: center; border-radius: 6px; padding: 2px 0; background: rgba(255,255,255,.06); color: var(--muted); }
@@ -2216,10 +2221,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
   // Kept on this device only. Counts games vs the computer, online games and solo games (pass-and-play
   // games have no single "you", so they are left out).
   const freshMode = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, counted: 0 }); // counted: games with bonus/Quint tracked
-  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, qGames: 0, qCounted: 0, days: { last: '', cur: 0, best: 0 }, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0 }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
+  const freshStats = () => ({ games: 0, sum: 0, high: null, bonus: 0, fives: 0, qGames: 0, qCounted: 0, days: { last: '', cur: 0, best: 0 }, cpu: { w: 0, l: 0, t: 0, streak: 0, bestStreak: 0, lv: { beginner: { w: 0, l: 0, t: 0 }, mid: { w: 0, l: 0, t: 0 }, pro: { w: 0, l: 0, t: 0 } } }, online: { w: 0, l: 0, t: 0 }, recent: [], by: { bot: freshMode(), online: freshMode(), '1': freshMode() } });
   function loadStats() {
     const saved = store.get('pips-stats', {}), s = Object.assign(freshStats(), saved);
-    s.cpu = Object.assign(freshStats().cpu, s.cpu); s.online = Object.assign(freshStats().online, s.online); s.days = Object.assign(freshStats().days, s.days);
+    s.cpu = Object.assign(freshStats().cpu, s.cpu); s.cpu.lv = Object.assign(freshStats().cpu.lv, s.cpu.lv); s.online = Object.assign(freshStats().online, s.online); s.days = Object.assign(freshStats().days, s.days);
     if (!saved.by) { // per-mode numbers started later: fill games, average and best from the recent games list
       s.recent.forEach(g => { const m = s.by[g.m]; if (m) { m.games++; m.sum += g.s; m.high = m.high === null ? g.s : Math.max(m.high, g.s); } });
     }
@@ -2246,6 +2251,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     m.counted++; if (t.bonus) m.bonus++; m.fives += yz;
     if (state.mode === 'bot') {
       const c = stats.cpu; c[r]++;
+      const lv = c.lv[botLevel()]; if (lv) lv[r]++; // record per CPU level (counted from Dec 2026 on)
       c.streak = r === 'w' ? c.streak + 1 : 0; c.bestStreak = Math.max(c.bestStreak, c.streak);
     } else if (state.mode === 'online') stats.online[r]++;
     stats.recent.unshift({ d: Date.now(), m: state.mode, s: t.total, o: opp, r });
@@ -2320,6 +2326,16 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       const live = s.days.last === k || s.days.last === y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate(); return (live ? s.days.cur : 0) + ' now \u00b7 ' + s.days.best + ' best'; })() : '\u2014';
     const recent = list => list.length ? `<p class="stats-h">Recent games</p>
       <ul class="recent">${list.slice(0, 10).map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>` : '';
+    // vs CPU: a bar per level, wins in brass, ties gray, losses red, so the gap between levels shows at a glance.
+    // Shows once any game has a level saved (older games count only toward the overall record).
+    const byLevel = () => {
+      const L = ['beginner', 'mid', 'pro'], n = x => x.w + x.l + x.t;
+      if (!L.some(k => n(c.lv[k]))) return '';
+      const say = (k, x) => `${LEVEL_NAME[k]}: ${x.w} won, ${x.l} lost${x.t ? ', ' + x.t + ' tied' : ''}`;
+      const rw = Math.max(3, ...L.map(k => n(c.lv[k]) ? rec(c.lv[k]).length : 1)); // the record column fits the longest record, so the bars line up
+      return `<p class="stats-h">Record by level</p><ul class="lvbars" style="--rw:${rw}ch">${L.map(k => { const x = c.lv[k], t = n(x), w = v => (100 * v / t).toFixed(1) + '%';
+        return `<li aria-label="${t ? say(k, x) : LEVEL_NAME[k] + ': no games yet'}"><span aria-hidden="true">${LEVEL_NAME[k]}</span><span class="bar" aria-hidden="true">${t ? `<i class="w" style="width:${w(x.w)}"></i><i class="t" style="width:${w(x.t)}"></i><i class="l" style="width:${w(x.l)}"></i>` : ''}</span><b aria-hidden="true">${t ? rec(x) : '\u2014'}</b></li>`; }).join('')}</ul>`;
+    };
     let html;
     if (statsTab === 'all') {
       html = `
@@ -2350,7 +2366,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
         ${mode === 'bot' ? `<li><span>Win streak</span><b>${c.streak} now \u00b7 ${c.bestStreak} best</b></li>` : ''}
         <li><span>Upper bonus earned</span><b>${m.counted ? m.bonus + ' of ' + m.counted + ' \u00b7 ' + pct(m.bonus, m.counted) : '\u2014'}</b></li>
         <li><span>Quints scored</span><b>${m.counted ? m.fives : '\u2014'}</b></li>
-      </ul>${trend(s.recent.filter(g => g.m === mode))}${recent(s.recent.filter(g => g.m === mode))}`;
+      </ul>${mode === 'bot' ? byLevel() : ''}${trend(s.recent.filter(g => g.m === mode))}${recent(s.recent.filter(g => g.m === mode))}`;
     }
     $('statsBody').innerHTML = html;
     fitTiles();
