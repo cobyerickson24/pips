@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220143000">
+<meta name="pips-build" content="20261220150000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2343,13 +2343,13 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const day = d => { const t = new Date(d), now = new Date(); return t.toDateString() === now.toDateString() ? 'today' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
     const who = { bot: 'vs CPU', online: 'Online', '1': 'Solo' };
     const tag = { w: 'W', l: 'L', t: 'T', s: '\u2022' };
-    // the last 20 scores as bars, oldest on the left, with the average as a dashed line and the best bar lit
+    // the last 20 scores as bars, oldest on the left, with the average as a dashed line and the best bar lit (only the most recent one if tied)
     const trend = list => {
       const g = list.slice(0, 20).reverse(); if (g.length < 3) return '';
-      const W = 300, H = 60, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s));
+      const W = 300, H = 60, top = Math.max(300, ...g.map(x => x.s)), bw = W / 20, av = g.reduce((a, x) => a + x.s, 0) / g.length, hi = Math.max(...g.map(x => x.s)), hiI = g.map(x => x.s).lastIndexOf(hi); // one gold bar: a tied best lights only the latest
       const y = v => H - v / top * H;
       return `<p class="stats-h">Last ${g.length} scores</p><div class="trend"><svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="Last ${g.length} scores, from ${g[0].s} to ${g[g.length - 1].s}, average ${Math.round(av)}">
-        ${g.map((x, i) => `<rect class="tb${x.s === hi ? ' hi' : ''}" x="${(i * bw + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
+        ${g.map((x, i) => `<rect class="tb${i === hiI ? ' hi' : ''}" x="${(i * bw + 1.5).toFixed(1)}" y="${y(x.s).toFixed(1)}" width="${(bw - 3).toFixed(1)}" height="${(H - y(x.s)).toFixed(1)}" rx="2"/>`).join('')}
         <line class="avg" x1="0" x2="${W}" y1="${y(av).toFixed(1)}" y2="${y(av).toFixed(1)}"/>
         <text class="lab" x="${W}" y="${(y(av) - 3).toFixed(1)}" text-anchor="end">avg ${Math.round(av)}</text>
         <text class="lab" x="0" y="${H + 11}">older</text><text class="lab" x="${W}" y="${H + 11}" text-anchor="end">latest</text></svg></div>`;
