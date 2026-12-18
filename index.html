@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220100000">
+<meta name="pips-build" content="20261220101000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -2327,10 +2327,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const recent = list => list.length ? `<p class="stats-h">Recent games</p>
       <ul class="recent">${list.slice(0, 10).map(g => `<li><i class="${g.r}">${tag[g.r]}</i><span>${who[g.m] || ''}<small>${day(g.d)}</small></span><b>${g.s}${g.o === null ? '' : ' \u2013 ' + g.o}</b></li>`).join('')}</ul>` : '';
     // vs CPU: a bar per level, wins in brass, ties gray, losses red, so the gap between levels shows at a glance.
-    // Shows once any game has a level saved (older games count only toward the overall record).
+    // Shows once games on at least two levels are saved (older games count only toward the overall record).
     const byLevel = () => {
       const L = ['beginner', 'mid', 'pro'], n = x => x.w + x.l + x.t;
-      if (!L.some(k => n(c.lv[k]))) return '';
+      if (L.filter(k => n(c.lv[k])).length < 2) return ''; // one level alone would just repeat the record above
       const say = (k, x) => `${LEVEL_NAME[k]}: ${x.w} won, ${x.l} lost${x.t ? ', ' + x.t + ' tied' : ''}`;
       const rw = Math.max(3, ...L.map(k => n(c.lv[k]) ? rec(c.lv[k]).length : 1)); // the record column fits the longest record, so the bars line up
       return `<p class="stats-h">Record by level</p><ul class="lvbars" style="--rw:${rw}ch">${L.map(k => { const x = c.lv[k], t = n(x), w = v => (100 * v / t).toFixed(1) + '%';
