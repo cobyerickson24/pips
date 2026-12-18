@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="Five dice above the Quint logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e141c">
-<meta name="pips-build" content="20261220130000">
+<meta name="pips-build" content="20261220140000">
 <!-- Smart App Banner ("Get the app" bar in iPhone Safari): once Quint is on the App Store, replace APP_STORE_ID with
      its numeric ID (from App Store Connect > App Information > Apple ID) and uncomment the line below.
 <meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
@@ -1374,9 +1374,10 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
       g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
     })();
+    const pocketTex = pocketFeltTexture();
     for (let i = 0; i < 10; i++) { // 5 for you, 5 for the far hold row
       const slot = new THREE.Group();
-      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ color: srgb(FELT[settings.felt].base), roughness: 1 }));
+      const pocket = new THREE.Mesh(pocketGeo, new THREE.MeshStandardMaterial({ map: pocketTex, roughness: 1 }));
       pocketMats.push(pocket.material);
       pocket.rotation.x = -Math.PI / 2; pocket.position.y = 0.081; pocket.receiveShadow = true;
       const edge = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({ color: 0xdcab55, transparent: true, opacity: .3, depthWrite: false }));
@@ -1583,6 +1584,22 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     return t;
   }
+  // the holder pockets' felt: the same fibres as the tray felt, at the same scale and brightness, so a
+  // pocket reads as a cut of the same cloth (it used to be a flat color, duller than the tray). One 1x1-unit tile,
+  // centered on the pocket (the pocket's UVs are its own coordinates, -0.45..0.45)
+  function pocketFeltTexture() {
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+    const fe = FELT[settings.felt];
+    g.fillStyle = fe.base; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < N * N / 22; i++) {
+      const x = Math.random() * N, y = Math.random() * N, a = Math.random() * Math.PI, l = 1.5 + Math.random() * 3;
+      g.strokeStyle = Math.random() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.07)';
+      g.lineWidth = .7; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    g.fillStyle = `rgba(${fe.glow},.05)`; g.fillRect(0, 0, N, N); // an even lift to the tray felt's brightness (a light spot in the middle read like a held die's glow)
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.offset.set(.5, .5);
+    return t;
+  }
   function trayFor(kind, a, top) {
     if (kind === 'wide') return { kind, x0: -5, x1: 5, z0: -3.4, z1: 2.6, rc: new THREE.Vector3(0, 0, 3.95), ax: new THREE.Vector3(1, 0, 0), sp: 1.5, rl: 8.2 };
     const W = 5.4, Vh = W / a, railX = -Vh / 2 + 0.8 + (WOOD_LIGHTS ? LIGHTS_ROOM : 0), F = 0.16; // F = frame thickness
@@ -1618,7 +1635,7 @@ html[data-text="l"] .sheet, html[data-text="l"] .msg, html[data-text="l"] .seat,
     meshes.forEach(m => m.material.forEach((mt, k) => { old.add(mt.map); mt.map = tex[FACE_VALS[k]]; mt.roughness = diceRough(); mt.needsUpdate = true; }));
     old.forEach(t => t && t.dispose());
     if (feltSize) { if (trayMats.felt.map) trayMats.felt.map.dispose(); trayMats.felt.map = feltMatTexture(feltSize[0], feltSize[1]); trayMats.felt.needsUpdate = true; }
-    pocketMats.forEach(m => m.color.copy(srgb(FELT[settings.felt].base)));
+    if (pocketMats.length) { const t = pocketFeltTexture(), old = pocketMats[0].map; pocketMats.forEach(m => { m.map = t; m.needsUpdate = true; }); if (old) old.dispose(); }
   }
   // switch the tray's wood; a new kind is drawn in slices so the tap stays instant, and kept for switching back
   async function applyWood() {
