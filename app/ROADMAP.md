@@ -16,5 +16,11 @@
 - Your own screen still says "You".
 - Not Game Center names: most are taken handles and too long for the player card.
 
+### Option to hide scoring hints
+- A Settings switch to turn off the faded numbers that fill the empty scorecard boxes after each throw.
+- On by default, so nothing changes for new players.
+- With hints off, empty boxes stay blank and you work out the score yourself. Tapping a box still scores it, so show the points it will give before it's locked in (for example in the confirm step), so nobody scores a box by mistake.
+- Applies to your own scorecard only; the CPU and online play are unaffected.
+
 ### Version
 - Set Version to 1.1 in Xcode before uploading the first 1.1 build (the build number can start over).
