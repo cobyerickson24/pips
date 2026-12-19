@@ -19,7 +19,9 @@
 ### Option to hide scoring hints
 - A Settings switch to turn off the faded numbers that fill the empty scorecard boxes after each throw.
 - On by default, so nothing changes for new players.
-- With hints off, empty boxes stay blank and you work out the score yourself. Tapping a box still scores it, so show the points it will give before it's locked in (for example in the confirm step), so nobody scores a box by mistake.
+- With hints off, empty boxes stay blank after a throw. The app still does all the math; it just doesn't show every option up front.
+- First tap on a box fills in what it would score (highlighted). Tap the same box again to lock it in, or tap another box to check that one instead. (Today one tap scores right away, which is fine when every number is visible.)
+- Maybe later: a middle setting that lights up the boxes worth points without showing the numbers.
 - Applies to your own scorecard only; the CPU and online play are unaffected.
 
 ### Version
